@@ -70,11 +70,13 @@ int Passthrough::passthrough_close(int fd){
     int ret = ((libc_close_t)dlsym(RTLD_NEXT, "close")) (fd);
     //TODO implement fd invalidation logic
 
+    return ret;
 }
 
 int Passthrough::passthrough_fclose(FILE* stream){
     int ret = ((libc_fclose_t)dlsym(RTLD_NEXT, "fclose")) (stream);
     //TODO implement fd invalidation logic
 
+    return ret;
 }
 
