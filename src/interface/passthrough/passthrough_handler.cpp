@@ -1,7 +1,10 @@
+#include <cstdio>
+#include <cstring>
+#include <dlfcn.h>
+
 #include "src/interface/passthrough/passthrough_handler.h"
 #include "src/interface/headers.h"
-#include <cstdio>
-#include <dlfcn.h>
+#include "src/logging/logger.h"
 
 Passthrough::Passthrough() {
 }
@@ -10,7 +13,19 @@ Passthrough::~Passthrough() {
 }
 
 void Passthrough::check_and_assign_checkpoint_fd(const char* path, const char* pattern, int& fd){
-    this->checkpoint_file_fd = -1;
+
+#ifdef DEBUG
+    Log::log_message("checking for checkpoint file", LogLevel1);
+#endif // DEBUG
+
+    if(strcmp(path, pattern) == 0){
+
+#ifdef DEBUG
+        Log::log_message("found checkpoint", LogLevel1);
+#endif // DEBUG
+
+        this->checkpoint_file_fd = fd;
+    }
 }
 
 int Passthrough::passthrough_open(const char* path, int flags){
@@ -25,6 +40,10 @@ int Passthrough::passthrough_open(const char* path, int flags){
 
 int Passthrough::passthrough_open_variadic(const char* path, int flags, mode_t mode){
     int fd = ((libc_open_variadic_t)dlsym(RTLD_NEXT, "open")) (path, flags, mode);
+
+    #ifdef DEBUG
+        Log::log_message("passthrough open variadic", LogLevel1);
+    #endif //DEBUG 
 
     //TODO hardcoded pattern
     this->check_and_assign_checkpoint_fd(path, "checkpoint", fd);

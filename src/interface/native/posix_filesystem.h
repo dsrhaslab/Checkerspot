@@ -15,18 +15,7 @@
 #include <chrono>
 #include <cstdio>
 #include <thread>
-static __attribute__((constructor)) void init_method() {
-    std::printf("Monarch constructor\n");
-}
-
-/**
- * destroy_method: destructor of the PosixFileSystem.
- * This method will execute once the main process (main ()) has returned or
- * exit() is called.
- */
-static __attribute__((destructor)) void destroy_method() {
-    std::printf("Monarch destructor\n");
-}
+// #include "src/logging/logger.h"
 
 /**
  * open:

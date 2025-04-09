@@ -7,9 +7,28 @@
 #include <sys/types.h>
 #include <cstdio>
 
-#include "src/interface/passthrough/passthrough_handler.cpp"
+#include "src/interface/passthrough/passthrough_handler.h"
+#include "src/logging/logger.h"
 
 Passthrough passthrough;
+
+static __attribute__((constructor)) void init_method() {
+#ifdef DEBUG
+    Log::log_message("Constructor", LogLevel1);
+#endif // DEBUG
+}
+
+/**
+ * destroy_method: destructor of the PosixFileSystem.
+ * This method will execute once the main process (main ()) has returned or
+ * exit() is called.
+ */
+static __attribute__((destructor)) void destroy_method() {
+#ifdef DEBUG
+    Log::log_message("Destructor", LogLevel1);
+#endif // DEBUG
+}
+
 
 int open(const char* path, int flags, ...) {
     if (flags & O_CREAT) {
