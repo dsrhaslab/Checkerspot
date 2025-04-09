@@ -1,6 +1,7 @@
 #include "src/interface/native/posix_filesystem.h"
 #include <cstdio>
 #include <fcntl.h>
+#include <set>
 class Passthrough{
 
 public:
@@ -16,6 +17,8 @@ public:
     int passthrough_open_variadic(const char* path, int flags, mode_t mode);
     int passthrough_open64(const char* path, int flags);
     int passthrough_open64_variadic(const char* path, int flags, mode_t mode);
+    FILE* passthrough_fopen(const char* pathname, const char* mode);
+    FILE* passthrough_fopen64(const char* pathname, const char* mode);
 
     ssize_t passthrough_write(int fd, const void *buf, size_t count);
     ssize_t passthrough_writev(int fd, const struct iovec *iov, int iovcnt);
@@ -25,9 +28,11 @@ public:
 
 private:
 
-    int checkpoint_file_fd = -1;
+    std::set<int> checkpoint_file_fds;
 
     void check_and_assign_checkpoint_fd(const char* path, const char* pattern, int& fd);
+
+    int close_fd(int fd);
     
 };
 

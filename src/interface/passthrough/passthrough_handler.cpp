@@ -3,6 +3,7 @@
 #include <dlfcn.h>
 #include <unistd.h>
 
+#include "src/interface/native/posix_filesystem.h"
 #include "src/persistance_manager/persistance_manager.h"
 #include "src/interface/passthrough/passthrough_handler.h"
 #include "src/interface/headers.h"
@@ -27,10 +28,15 @@ void Passthrough::check_and_assign_checkpoint_fd(const char* path, const char* p
 
 #ifdef DEBUG
         Log::log_message("found checkpoint", LogLevel1);
+        Log::log_message("inserting into fd set", LogLevel1);
 #endif // DEBUG
 
-        this->checkpoint_file_fd = fd;
+        this->checkpoint_file_fds.insert(fd);
     }
+}
+
+int Passthrough::close_fd(int fd){
+    return this->checkpoint_file_fds.erase(fd);
 }
 
 int Passthrough::passthrough_open(const char* path, int flags){
@@ -74,6 +80,26 @@ int Passthrough::passthrough_open64_variadic(const char* path, int flags, mode_t
     return fd;
 }
 
+FILE* Passthrough::passthrough_fopen(const char* pathname, const char* mode){
+    FILE* stream = ((libc_fopen_t)dlsym(RTLD_NEXT, "fopen")) (pathname, mode);
+
+    int fd = fileno(stream);
+
+    this->check_and_assign_checkpoint_fd(pathname, "checkpoint", fd);
+
+    return stream;
+}
+
+FILE* Passthrough::passthrough_fopen64(const char* pathname, const char* mode){
+    FILE* stream = ((libc_fopen64_t)dlsym(RTLD_NEXT, "fopen64")) (pathname, mode);
+
+    int fd = fileno(stream);
+
+    this->check_and_assign_checkpoint_fd(pathname, "checkpoint", fd);
+
+    return stream;
+}
+
 ssize_t Passthrough::passthrough_write(int fd, const void *buf, size_t count){
     int size = ((libc_write_t)dlsym(RTLD_NEXT, "write")) (fd, buf, count);
 
@@ -92,14 +118,16 @@ ssize_t Passthrough::passthrough_writev(int fd, const struct iovec *iov, int iov
 
 int Passthrough::passthrough_close(int fd){
     int ret = ((libc_close_t)dlsym(RTLD_NEXT, "close")) (fd);
-    //TODO implement fd invalidation logic
+
+    this->close_fd(fd);
 
     return ret;
 }
 
 int Passthrough::passthrough_fclose(FILE* stream){
     int ret = ((libc_fclose_t)dlsym(RTLD_NEXT, "fclose")) (stream);
-    //TODO implement fd invalidation logic
+
+    this->close_fd(fileno(stream));
 
     return ret;
 }
