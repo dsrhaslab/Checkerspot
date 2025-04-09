@@ -26,6 +26,7 @@ add_library(placeholder SHARED
     src/interface/native/posix_filesystem.cpp
     src/interface/passthrough/passthrough_handler.cpp
     src/logging/logger.cpp
+    src/persistance_manager/persistance_manager.cpp
     )
 
 target_include_directories(placeholder PRIVATE .)

@@ -1,12 +1,17 @@
 #include <cstdio>
 #include <cstring>
 #include <dlfcn.h>
+#include <unistd.h>
 
+#include "src/persistance_manager/persistance_manager.h"
 #include "src/interface/passthrough/passthrough_handler.h"
 #include "src/interface/headers.h"
 #include "src/logging/logger.h"
 
 Passthrough::Passthrough() {
+    PersistanceManager p;
+
+    p.launch_listener_thread();
 }
 
 Passthrough::~Passthrough() {
