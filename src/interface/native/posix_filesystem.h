@@ -44,7 +44,13 @@ extern "C" ssize_t write(int fd, const void* buf, size_t count);
   */
 extern "C" ssize_t writev(int fd, const struct iovec *iov, int iovcnt);
 
-
+/**
+ * pread64:
+ * @param pathname
+ * @param mode
+ * @return
+ */
+extern "C" FILE* fopen(const char* pathname, const char* mode);
 
 /**
  * close:

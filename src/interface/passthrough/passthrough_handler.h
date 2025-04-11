@@ -1,7 +1,8 @@
-#include "src/interface/native/posix_filesystem.h"
+#include "src/persistance_manager/persistance_manager.h"
 #include <cstdio>
 #include <fcntl.h>
 #include <set>
+
 class Passthrough{
 
 public:
@@ -28,10 +29,11 @@ public:
 
 private:
 
+    char pattern[11] = "checkpoint";
     std::set<int> checkpoint_file_fds;
+    PersistanceManager* persistance_manager;
 
     void check_and_assign_checkpoint_fd(const char* path, const char* pattern, int& fd);
-
     int close_fd(int fd);
     
 };

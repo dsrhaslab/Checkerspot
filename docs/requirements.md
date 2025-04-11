@@ -11,5 +11,15 @@
     1.3 the system should intercept `close` system calls
         1.3.1 the system should intercept the system call - `close`
         1.3.2 the system should intercept the system call - `fclose`
+
+2 the system should read configuration options from a configuration file
+    1.1 the configuration file should define the checkpoint name pattern
+    1.2 the configuration file should define the parallelism scheme
+    1.3 the configuration file should define the storage layers
+
+3 the system should read some options from environment variables
+    1.1 the path of the configuration file
+    1.2 the neighboring node ip addresses
+
     
 

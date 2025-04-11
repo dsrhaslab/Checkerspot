@@ -30,7 +30,7 @@ static __attribute__((destructor)) void destroy_method() {
 }
 
 
-int open(const char* path, int flags, ...) {
+extern "C" int open(const char* path, int flags, ...) {
     if (flags & O_CREAT) {
         va_list args;
 
@@ -44,7 +44,7 @@ int open(const char* path, int flags, ...) {
     }
 }
 
-int open64(const char* path, int flags, ...) {
+extern "C" int open64(const char* path, int flags, ...) {
     if (flags & O_CREAT) {
         va_list args;
 
@@ -58,21 +58,29 @@ int open64(const char* path, int flags, ...) {
     }
 }
 
-ssize_t write(int fd, const void* buf, size_t count){
+extern "C" FILE* fopen(const char* pathname, const char* mode){
+    return passthrough.passthrough_fopen(pathname, mode);
+}
+
+extern "C" FILE* fopen64(const char* pathname, const char* mode){
+    return passthrough.passthrough_fopen(pathname, mode);
+}
+
+extern "C" ssize_t write(int fd, const void* buf, size_t count){
     return passthrough.passthrough_write(fd, buf, count);
 }
 
-ssize_t writev(int fd, const struct iovec *iov, int iovcnt){
+extern "C" ssize_t writev(int fd, const struct iovec *iov, int iovcnt){
     return passthrough.passthrough_writev(fd, iov, iovcnt);
 }
 
 
 // close call. (...)
-int close(int fd) { 
+extern "C" int close(int fd) { 
     return passthrough.passthrough_close(fd); 
 }
 
-int fclose(FILE *stream) { 
+extern "C" int fclose(FILE *stream) { 
     return passthrough.passthrough_fclose(stream);
 }
 
