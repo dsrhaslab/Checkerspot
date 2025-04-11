@@ -16,10 +16,6 @@ Passthrough::Passthrough() {
     this->persistance_manager->storage_server_start();
     this->persistance_manager->initialize_workers();
     this->persistance_manager->setPersistanceStrategy(std::make_unique<PersistOnAllNeighbours>());
-
-#ifdef DEBUG
-    Log::log_message("setting persistance strategy", LogLevel1);
-#endif // DEBUG
 }
 
 Passthrough::~Passthrough() {
@@ -28,14 +24,14 @@ Passthrough::~Passthrough() {
 void Passthrough::check_and_assign_checkpoint_fd(const char* path, const char* pattern, int& fd) {
 
 #ifdef DEBUG
-    Log::log_message("checking for checkpoint file", LogLevel2);
+    Log::log_message(LogLevel2, "checking for checkpoint file");
 #endif // DEBUG
 
     if (strcmp(path, pattern) == 0) {
 
 #ifdef DEBUG
-        Log::log_message("found checkpoint", LogLevel3);
-        Log::log_message("inserting into fd set", LogLevel3);
+        Log::log_message(LogLevel3, "found checkpoint");
+        Log::log_message(LogLevel3, "inserting into fd set");
 #endif // DEBUG
 
         this->checkpoint_file_fds.insert(fd);
@@ -51,7 +47,7 @@ int Passthrough::passthrough_open(const char* path, int flags) {
     int fd = ((libc_open_t)dlsym(RTLD_NEXT, "open"))(path, flags);
 
 #ifdef DEBUG
-    Log::log_message("passthrough open", LogLevel1);
+    Log::log_message(LogLevel1, "passthrough open");
 #endif // DEBUG
 
     // TODO hardcoded pattern
@@ -64,7 +60,7 @@ int Passthrough::passthrough_open_variadic(const char* path, int flags, mode_t m
     int fd = ((libc_open_variadic_t)dlsym(RTLD_NEXT, "open"))(path, flags, mode);
 
 #ifdef DEBUG
-    Log::log_message("passthrough open variadic", LogLevel1);
+    Log::log_message(LogLevel1, "passthrough open variadic");
 #endif // DEBUG
 
     // TODO hardcoded pattern
@@ -114,9 +110,9 @@ FILE* Passthrough::passthrough_fopen64(const char* pathname, const char* mode) {
 ssize_t Passthrough::passthrough_write(int fd, const void* buf, size_t count) {
     int size = ((libc_write_t)dlsym(RTLD_NEXT, "write"))(fd, buf, count);
 
-    #ifdef DEBUG
-        Log::log_message("passthrough_write", LogLevel1);
-    #endif //DEBUG 
+#ifdef DEBUG
+    Log::log_message(LogLevel1, "passthrough write");
+#endif // DEBUG
 
     // TODO implement persistence
 
@@ -127,7 +123,7 @@ ssize_t Passthrough::passthrough_writev(int fd, const struct iovec* iov, int iov
     int size = ((libc_writev_t)dlsym(RTLD_NEXT, "writev"))(fd, iov, iovcnt);
 
 #ifdef DEBUG
-    Log::log_message("passthrough writev", LogLevel1);
+    Log::log_message(LogLevel1, "passthrough writev");
 #endif // DEBUG
 
     // TODO implement persistence

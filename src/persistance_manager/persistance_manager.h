@@ -5,9 +5,13 @@
 #include "persistance_stratagies/persistance_stratagies.h"
 
 #include <bits/types/struct_iovec.h>
+#include <cstdlib>
 #include <memory>
 #include <thread>
 #include <vector>
+
+#define SERVER_PORT 5000
+
 class PersistanceManager {
 public:
     PersistanceManager();

@@ -8,13 +8,10 @@
 class Worker{
 public:
     Worker() = delete;
-    Worker(std::string ip_address);
+    Worker(char* server_ip_address);
     ~Worker();
 
-    std::string get_ip();
-
-private:
-    std::string ip_address;
+    char* server_ip_address;
 };
 
 #endif  // WORKER_H

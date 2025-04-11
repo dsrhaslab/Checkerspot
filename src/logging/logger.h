@@ -15,7 +15,7 @@ public:
     ~Log();
 
     // static void log_message(std::string str, LogLevel loglevel);
-    static void log_message(std::string str, LogLevel loglevel, ...);
+    static void log_message(LogLevel loglevel, std::string str, ...);
 
 };
 

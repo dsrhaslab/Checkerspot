@@ -13,9 +13,9 @@ class PersistanceStrategy {
 
   public:
     virtual ~PersistanceStrategy()                                                                = default;
-    virtual void persist(std::vector<Worker>& workers, const struct iovec* iov, int iovcnt) const = 0;
+    virtual void persist(std::vector<Worker>& workers, const struct iovec* iov, int iovcnt) = 0;
 
-    void send_data(Worker destination_worker, std::string message);
+    virtual void send_data(Worker destination_worker, std::string message);
 };
 
 #endif // !PERSISTANCE_STRATEGY_H

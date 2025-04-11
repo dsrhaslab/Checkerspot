@@ -12,7 +12,7 @@ Log::~Log() = default;
 //     printf("[debug] %s\n", str.c_str());
 // }
 
-void Log::log_message(std::string format, LogLevel loglevel, ...) {
+void Log::log_message(LogLevel loglevel, std::string format, ...) {
 
     char    buffer[1024 * 16];
     va_list argptr;

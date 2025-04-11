@@ -1,4 +1,4 @@
-
+#include <string>
 
 class CheckpointingContainer{
 
@@ -9,6 +9,6 @@ public:
 
 private:
 
-    string prefix;
+    std::string prefix;
     
 };

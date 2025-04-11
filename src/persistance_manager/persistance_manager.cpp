@@ -14,22 +14,24 @@
 #include "persistance_manager.h"
 #include "src/logging/logger.h"
 
-#define UPDATER_PORT 5000
-
 PersistanceManager::PersistanceManager() {
 }
 
 PersistanceManager::~PersistanceManager() {
 }
 
-void PersistanceManager::persist(const struct iovec* iov, int iovcnt){
+void PersistanceManager::persist(const struct iovec* iov, int iovcnt) {
     this->persistanceStrategy->persist(this->workers, iov, iovcnt);
 }
 
-void PersistanceManager::setPersistanceStrategy(std::unique_ptr<PersistanceStrategy>&& persistanceStrategy){
+void PersistanceManager::setPersistanceStrategy(std::unique_ptr<PersistanceStrategy>&& persistanceStrategy) {
+
+#ifdef DEBUG
+    Log::log_message(LogLevel1, "setting persistance strategy");
+#endif // DEBUG
+
     this->persistanceStrategy = std::move(persistanceStrategy);
 }
-
 
 void PersistanceManager::storage_server_loop() {
 
@@ -41,7 +43,7 @@ void PersistanceManager::storage_server_loop() {
     }
 
 #ifdef DEBUG
-    Log::log_message("created socket", LogLevel2);
+    Log::log_message(LogLevel2, "created socket");
 #endif // DEBUG
 
     struct sockaddr_in client_address;
@@ -50,7 +52,7 @@ void PersistanceManager::storage_server_loop() {
 
     address.sin_family      = AF_INET;
     address.sin_addr.s_addr = inet_addr("127.0.0.1"); // TODO maybe cant be localhost because it needs to be the exposed one
-    address.sin_port        = htons(UPDATER_PORT);
+    address.sin_port        = htons(SERVER_PORT);
 
     if (bind(server_socket, (struct sockaddr*)&address, sizeof(address)) < 0) {
         std::cerr << "Failed to bind socket! " << strerror(errno) << std::endl;
@@ -63,14 +65,14 @@ void PersistanceManager::storage_server_loop() {
     }
 
 #ifdef DEBUG
-    Log::log_message("listen running", LogLevel2);
+    Log::log_message(LogLevel2, "Running accept on socket %d", server_socket);
 #endif // DEBUG
 
     while (true) {
         int client_socket = accept(server_socket, (struct sockaddr*)&client_address, (socklen_t*)&c_size);
 
 #ifdef DEBUG
-        Log::log_message("accepted client", LogLevel2);
+        Log::log_message(LogLevel2, "accepted client");
 #endif // DEBUG
 
         // TODO simply printing received message
@@ -87,9 +89,9 @@ void PersistanceManager::storage_server_loop() {
 
 bool PersistanceManager::storage_server_start() {
 
-    #ifdef DEBUG
-        Log::log_message("Starting storage server thread", LogLevel2);
-    #endif //DEBUG 
+#ifdef DEBUG
+    Log::log_message(LogLevel2, "Starting storage server thread");
+#endif // DEBUG
 
     this->storage_server_thread = std::thread(this->storage_server_loop);
 
@@ -103,9 +105,9 @@ void PersistanceManager::initialize_workers() {
     char* workers = std::getenv("WRKS_ADDRS");
 
     char* worker_ip = strtok(workers, ",");
-    
+
     while (worker_ip != NULL) {
-        this->workers.push_back(Worker(std::string(worker_ip)));
+        this->workers.push_back(Worker(worker_ip));
         worker_ip = strtok(NULL, ",");
     }
 
@@ -113,12 +115,14 @@ void PersistanceManager::initialize_workers() {
     //     this->workers.push_back(Worker(std::string(worker_ip)));
     // }
 
-    //TODO check ip_address against pattern
+    // TODO check ip_address against pattern
 
 #ifdef DEBUG
 
-    for(auto worker : this->workers) {
-        Log::log_message("%s", LogLevel3, worker.get_ip());
+    Log::log_message(LogLevel2, "setting up workers");
+
+    for (auto worker : this->workers) {
+        Log::log_message(LogLevel3, "worker ip: %s", worker.server_ip_address);
     }
 
 #endif // DEBUG
