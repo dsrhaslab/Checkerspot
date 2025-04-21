@@ -6,3 +6,4 @@ build
 *.out
 *.test
 scripts
+lib
