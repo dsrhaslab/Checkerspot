@@ -1,12 +1,12 @@
 
 #include <arpa/inet.h>
 #include <cstddef>
+#include <cstdio>
 #include <cstdlib>
 #include <cstring>
 #include <iostream>
 #include <memory>
 #include <netdb.h>
-#include <string>
 #include <sys/socket.h>
 #include <thread>
 #include <unistd.h>
@@ -20,8 +20,8 @@ PersistanceManager::PersistanceManager() {
 PersistanceManager::~PersistanceManager() {
 }
 
-void PersistanceManager::persist(const struct iovec* iov, int iovcnt) {
-    this->persistanceStrategy->persist(this->workers, iov, iovcnt);
+void PersistanceManager::persist(const struct iovec* iov, int iovcnt, const char* path) {
+    this->persistanceStrategy->persist(this->workers, iov, iovcnt, path);
 }
 
 void PersistanceManager::setPersistanceStrategy(std::unique_ptr<PersistanceStrategy>&& persistanceStrategy) {
@@ -77,13 +77,28 @@ void PersistanceManager::storage_server_loop() {
 
         // TODO simply printing received message
 
-        char buffer[1024];
+        int* path_size;
+        int* content_size;
 
-        int received_size = recv(client_socket, buffer, sizeof(char) * 1024, 0);
+        #ifdef DEBUG
+            Log::log_message(LogLevel1, "trying to read");
+        #endif //DEBUG 
 
-        std::string message(buffer);
+        if (recv(client_socket, path_size, sizeof(int), 0) <= 0){
+            // receive path size
+            perror("error receiving path size"); 
+            return;
+        }
+        if (recv(client_socket, content_size, sizeof(int), 0) <= 0){
+            // receive path size
+            perror("error receiving content size"); 
+            return;
+        }
 
-        fprintf(stderr, "%s\n", message.c_str());
+        char* path = (char*)malloc(sizeof(char) * *path_size);
+        char* content = (char*)malloc(sizeof(char) * *content_size);
+
+        fprintf(stderr, "%d,%d,%s,%s\n", *path_size,*content_size,path,content);
     }
 }
 

@@ -16,6 +16,7 @@ static __attribute__((constructor)) void init_method() {
 #ifdef DEBUG
     Log::log_message(LogLevel1, "Constructor");
 #endif // DEBUG
+    passthrough.initialize();
 }
 
 /**

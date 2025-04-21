@@ -9,7 +9,7 @@ class PersistOnAllNeighbours: public PersistanceStrategy {
 
 public:
     PersistOnAllNeighbours() = default;
-    void persist(std::vector<Worker>& workers, const struct iovec* iov, int iovcnt) override;
+    void persist(std::vector<Worker>& workers, const struct iovec* iov, int iovcnt, const char* path) override;
 };
 
 #endif // !PERSIST_ON_ALL_NEIGHBOURS_H

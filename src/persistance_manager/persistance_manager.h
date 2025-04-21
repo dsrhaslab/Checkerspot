@@ -21,7 +21,7 @@ public:
 
     bool storage_server_start();
     void initialize_workers();
-    void persist(const struct iovec* iov, int iovcnt);
+    void persist(const struct iovec* iov, int iovcnt, const char* path);
     void setPersistanceStrategy(std::unique_ptr<PersistanceStrategy>&& persistanceStrategy);
 
 private:

@@ -1,0 +1,13 @@
+prefix=/home/mirelois/Documents/HasLab/Tese/prototype/lib
+exec_prefix=/home/mirelois/Documents/HasLab/Tese/prototype/lib
+libdir=/home/mirelois/Documents/HasLab/Tese/prototype/lib/lib
+includedir=/home/mirelois/Documents/HasLab/Tese/prototype/lib/include
+
+Name: na
+Description: Mercury Network Abstraction (NA) Library
+Version: 5.0.0
+Requires:
+Libs: -L${libdir} -lna 
+Libs.private: -L/usr/lib64 -lfabric
+Cflags: -I${includedir} 
+Requires.private: mercury_util

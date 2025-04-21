@@ -10,15 +10,17 @@
 #include "src/persistance_manager/persistance_manager.h"
 #include "src/persistance_manager/persistance_stratagies/persist_on_all_neighbours/persist_on_all_neighbours.h"
 
-Passthrough::Passthrough() {
+Passthrough::Passthrough() {}
+
+Passthrough::~Passthrough() {}
+
+void Passthrough::initialize(){
+
     this->persistance_manager = new PersistanceManager();
 
     this->persistance_manager->storage_server_start();
     this->persistance_manager->initialize_workers();
     this->persistance_manager->setPersistanceStrategy(std::make_unique<PersistOnAllNeighbours>());
-}
-
-Passthrough::~Passthrough() {
 }
 
 void Passthrough::check_and_assign_checkpoint_fd(const char* path, const char* pattern, int& fd) {
@@ -31,16 +33,43 @@ void Passthrough::check_and_assign_checkpoint_fd(const char* path, const char* p
 
 #ifdef DEBUG
         Log::log_message(LogLevel3, "found checkpoint");
-        Log::log_message(LogLevel3, "inserting into fd set");
+        Log::log_message(LogLevel3, "inserting into fd: %d set", fd);
 #endif // DEBUG
-
-        this->checkpoint_file_fds.insert(fd);
+        {
+            WriteLock lock(this->mutex);
+            this->checkpoint_file_fds.insert(fd);
+            this->checkpoint_name_map.insert({fd, path});
+        }
     }
 }
 
 int Passthrough::close_fd(int fd) {
     return this->checkpoint_file_fds.erase(fd);
 }
+
+ssize_t Passthrough::persist_checkpoint_data(int fd, const struct iovec* iov, int iovcnt){
+
+    #ifdef DEBUG
+        Log::log_message(LogLevel1, "looking for fd: %d in set", fd);
+    #endif //DEBUG 
+
+    if(this->checkpoint_file_fds.find(fd) != this->checkpoint_file_fds.end()){
+        #ifdef DEBUG
+            Log::log_message(LogLevel2, "found fd: %d in set", fd);
+        #endif //DEBUG 
+        const char* path;
+        {
+            ReadLock lock(this->mutex);
+            path = this->checkpoint_name_map.find(fd)->second;
+        }
+        this->persistance_manager->persist(iov, iovcnt, path);
+    }
+    #ifdef DEBUG
+    else Log::log_message(LogLevel2, "did not find fd: %d in set", fd);
+    #endif //DEBUG 
+    return 0; //TODO return correct value
+}
+
 
 int Passthrough::passthrough_open(const char* path, int flags) {
 
@@ -115,6 +144,7 @@ ssize_t Passthrough::passthrough_write(int fd, const void* buf, size_t count) {
 #endif // DEBUG
 
     // TODO implement persistence
+    // this->persist_checkpoint_data(fd, iov, iovcnt);
 
     return size;
 }
@@ -127,7 +157,7 @@ ssize_t Passthrough::passthrough_writev(int fd, const struct iovec* iov, int iov
 #endif // DEBUG
 
     // TODO implement persistence
-    this->persistance_manager->persist(iov, iovcnt);
+    this->persist_checkpoint_data(fd, iov, iovcnt);
     return size;
 }
 

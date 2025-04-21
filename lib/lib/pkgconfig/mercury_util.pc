@@ -1,0 +1,13 @@
+prefix=/home/mirelois/Documents/HasLab/Tese/prototype/lib
+exec_prefix=/home/mirelois/Documents/HasLab/Tese/prototype/lib
+libdir=/home/mirelois/Documents/HasLab/Tese/prototype/lib/lib
+includedir=/home/mirelois/Documents/HasLab/Tese/prototype/lib/include
+
+Name: mercury_util
+Description: Mercury Util Library
+Version: 4.0.0
+Requires:
+Libs: -L${libdir} -lmercury_util -ldl -lrt
+Libs.private:
+Cflags: -I${includedir} 
+Requires.private:
