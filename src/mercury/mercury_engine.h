@@ -1,17 +1,35 @@
+
+#include <cstdlib>
 #include <mercury.h>
+#include <mercury_core_types.h>
+#include <mercury_macros.h>
 #include <mercury_types.h>
+#include <string>
 
-class MercuryEngine {
-public:
-    MercuryEngine();
-    ~MercuryEngine();
+MERCURY_GEN_PROC(my_rpc_out_t, ((int32_t)(ret)))
+MERCURY_GEN_PROC(my_rpc_in_t, ((int32_t)(input_val))((hg_bulk_t)(bulk_handle)))
 
-private:
+class Mercury_Engine {
+  public:
+    Mercury_Engine(const char* local_addr, hg_bool_t listen);
+    ~Mercury_Engine();
 
-    hg_class_t* hg_class;
+    /* dedicated thread function to drive Mercury progress */
+    static void* hg_progress_fn(void* foo);
+
+    void run_my_rpc(const char* svr_addr_str, int value, std::string message);
+    void hg_engine_print_self_addr(void);
+
+  private:
     hg_context_t* hg_context;
-    hg_addr_t* hg_addr;
+    hg_class_t*   hg_class;
+    hg_id_t       hg_id;
+    pthread_t     hg_progress_tid;
 
-    hg_handle_t* hg_handle;
-    
+    /* callback triggered upon receipt of rpc response */
+    static hg_return_t my_rpc_cb(const struct hg_cb_info* info);
+
+    static hg_return_t my_rpc_handler(hg_handle_t handle);
+
+    static hg_return_t my_rpc_handler_bulk_cb(const struct hg_cb_info* info);
 };

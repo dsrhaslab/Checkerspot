@@ -3,6 +3,7 @@
 
 #include "src/worker/worker.h"
 #include "persistance_stratagies/persistance_stratagies.h"
+#include "src/mercury/mercury_engine.h"
 
 #include <bits/types/struct_iovec.h>
 #include <cstdlib>
@@ -30,9 +31,9 @@ private:
     std::thread storage_server_thread;
     std::unique_ptr<PersistanceStrategy> persistanceStrategy;
 
-
     static void storage_server_loop();
 
+    // MercuryEngine mercury_engine;
 
 };
 
