@@ -16,23 +16,19 @@ endif (APPLE)
 
 if (UNIX AND NOT APPLE)
     message(STATUS "Detecting UNIX (!Apple)")
-    set(CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} -Wall -Wextra -pedantic -pthread -fPIC -Wl,--no-as-needed -ldl")
+    set(CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} -g -fPIC -Wl,--no-as-needed -ldl -fpermissive")
+
 endif ()
 
 if (WITH_DEBUG_LOG)
     add_definitions(-DDEBUG)
 endif()
 
-find_package(
-    mercury REQUIRED
-    PATHS
-    $ENV{INSTALL_DIR}
-    ${CMAKE_CURRENT_SOURCE_DIR}/lib
-)
-
 add_library(${CMAKE_PROJECT_NAME} SHARED
     src/interface/native/posix_filesystem.cpp
-    src/interface/passthrough/passthrough_handler.cpp
+    src/interface/passthrough/passthrough_handler_strategy.cpp
+    src/interface/passthrough/passthrough_handler_strategies/simple_passthrough.cpp
+    src/interface/passthrough/passthrough_handler_strategies/optimized_passthrough.cpp
     src/logging/logger.cpp
     src/persistance_manager/persistance_manager.cpp
     src/worker/worker.cpp
@@ -41,11 +37,17 @@ add_library(${CMAKE_PROJECT_NAME} SHARED
     src/mercury/mercury_engine.cpp
 )
 
+find_package(
+    mercury REQUIRED
+    PATHS
+    $ENV{INSTALL_DIR}
+    ${CMAKE_CURRENT_SOURCE_DIR}/lib
+)
+
 target_link_libraries(
     ${CMAKE_PROJECT_NAME}
     mercury
 )
-
 
 
 target_include_directories(${CMAKE_PROJECT_NAME} PRIVATE .)

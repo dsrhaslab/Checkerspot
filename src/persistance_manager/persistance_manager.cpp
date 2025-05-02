@@ -1,26 +1,44 @@
 
 #include <arpa/inet.h>
+#include <cassert>
 #include <cstddef>
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
 #include <iostream>
 #include <memory>
+#include <mercury_config.h>
+#include <mercury_types.h>
 #include <netdb.h>
 #include <sys/socket.h>
 #include <thread>
 #include <unistd.h>
+#include <mercury_macros.h>
 
 #include "persistance_manager.h"
 #include "src/logging/logger.h"
+#include "src/mercury/mercury_engine.h"
 
 PersistanceManager::PersistanceManager() {
+    #ifdef DEBUG
+        Log::log_message(LogLevel2, "PersistanceManager constructor");
+    #endif //DEBUG 
+    // this->mercury_engine = new Mercury_Engine("tcp", HG_FALSE);
+
+    Mercury_Engine::GetInstance()->hg_engine_print_self_addr();
+    // this->mercury_engine = new Mercury_Engine("tcp", HG_FALSE);
+    // this->mercury_engine->hg_engine_print_self_addr();
 }
 
 PersistanceManager::~PersistanceManager() {
 }
 
 void PersistanceManager::persist(const struct iovec* iov, int iovcnt, const char* path) {
+    #ifdef DEBUG
+        Log::log_message(LogLevel1, "persist");
+    #endif //DEBUG 
+
+    assert(this->persistanceStrategy);
     this->persistanceStrategy->persist(this->workers, iov, iovcnt, path);
 }
 

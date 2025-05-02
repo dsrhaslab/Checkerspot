@@ -17,6 +17,8 @@
 #include <thread>
 // #include "src/logging/logger.h"
 
+extern "C" {
+
 /**
  * open:
  * @param path
@@ -24,7 +26,7 @@
  * @param ...
  * @return
  */
-extern "C" int open(const char* path, int flags, ...);
+int open(const char* path, int flags, ...);
 
 /**
   write:
@@ -33,7 +35,7 @@ extern "C" int open(const char* path, int flags, ...);
   @param count
   @return
   */
-extern "C" ssize_t write(int fd, const void* buf, size_t count);
+ssize_t write(int fd, const void* buf, size_t count);
 
 /**
   write:
@@ -42,7 +44,7 @@ extern "C" ssize_t write(int fd, const void* buf, size_t count);
   @param iovcnt
   @return
   */
-extern "C" ssize_t writev(int fd, const struct iovec *iov, int iovcnt);
+ssize_t writev(int fd, const struct iovec* iov, int iovcnt);
 
 /**
  * pread64:
@@ -50,14 +52,14 @@ extern "C" ssize_t writev(int fd, const struct iovec *iov, int iovcnt);
  * @param mode
  * @return
  */
-extern "C" FILE* fopen(const char* pathname, const char* mode);
+FILE* fopen(const char* pathname, const char* mode);
 
 /**
  * close:
  * @param fd
  * @return
  */
-extern "C" int close(int fd);
+int close(int fd);
 
 #if defined(__USE_LARGEFILE64)
 /**
@@ -66,7 +68,7 @@ extern "C" int close(int fd);
  * @param mode
  * @return
  */
-extern "C" FILE* fopen64(const char* pathname, const char* mode);
+FILE* fopen64(const char* pathname, const char* mode);
 
 /**
  * open64:
@@ -75,7 +77,8 @@ extern "C" FILE* fopen64(const char* pathname, const char* mode);
  * @param ...
  * @return
  */
-extern "C" int open64(const char* path, int flags, ...);
+int open64(const char* path, int flags, ...);
+}
 
 #endif // __USE_LARGEFILE64
 

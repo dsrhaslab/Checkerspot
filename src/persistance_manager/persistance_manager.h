@@ -1,9 +1,9 @@
 #ifndef PERSISTANCE_MANAGER_H
 #define PERSISTANCE_MANAGER_H 
 
+#include "src/mercury/mercury_engine.h"
 #include "src/worker/worker.h"
 #include "persistance_stratagies/persistance_stratagies.h"
-#include "src/mercury/mercury_engine.h"
 
 #include <bits/types/struct_iovec.h>
 #include <cstdlib>
@@ -16,8 +16,6 @@
 class PersistanceManager {
 public:
     PersistanceManager();
-    PersistanceManager(PersistanceManager &&) = default;
-    PersistanceManager &operator=(PersistanceManager &&) = default;
     ~PersistanceManager();
 
     bool storage_server_start();
@@ -30,10 +28,9 @@ private:
     std::vector<Worker> workers;
     std::thread storage_server_thread;
     std::unique_ptr<PersistanceStrategy> persistanceStrategy;
+    Mercury_Engine* mercury_engine = nullptr;
 
     static void storage_server_loop();
-
-    // MercuryEngine mercury_engine;
 
 };
 

@@ -1,6 +1,8 @@
 #include "mercury_engine.h"
-#include <mercury_types.h>
+#include "src/logging/logger.h"
+#include "src/interface/native/posix_filesystem.h"
 
+#include <mercury_types.h>
 #include <aio.h>
 #include <cassert>
 #include <cstdlib>
@@ -15,9 +17,27 @@
 #include <string>
 #include <unistd.h>
 
+Mercury_Engine *Mercury_Engine::mercury_engine_ = nullptr;
+
+Mercury_Engine* Mercury_Engine::GetInstance() {
+    if(mercury_engine_==nullptr){
+        mercury_engine_ = new Mercury_Engine("tcp", HG_FALSE);
+    }
+    return mercury_engine_;
+}
+
 Mercury_Engine::Mercury_Engine(const char* local_addr, hg_bool_t listen) {
 
+#ifdef DEBUG
+    Log::log_message(LogLevel3, "Mercury_Engine constructor");
+#endif // DEBUG
+
     this->hg_class = HG_Init(local_addr, listen);
+
+#ifdef DEBUG
+    Log::log_message(LogLevel1, "lmao");
+#endif // DEBUG
+
     assert(this->hg_class);
 
     this->hg_context = HG_Context_create(this->hg_class);
@@ -76,10 +96,10 @@ void Mercury_Engine::run_my_rpc(const char* svr_addr_str, int value, std::string
 
     hg_handle_t handle;
 
-    void*     buffer = calloc(1, 512);
-    sprintf((char *) buffer, "%s", message.c_str());
+    void* buffer = calloc(1, 512);
+    sprintf((char*)buffer, "%s", message.c_str());
 
-    hg_size_t size   = 512;
+    hg_size_t size = 512;
 
     /* create create handle to represent this rpc operation */
     HG_Create(this->hg_context, svr_addr, this->hg_id, &handle);
@@ -97,6 +117,9 @@ void Mercury_Engine::run_my_rpc(const char* svr_addr_str, int value, std::string
      * input struct.  It was set above.
      */
     in.input_val = value;
+    #ifdef DEBUG
+        Log::log_message(LogLevel3, "forwarding rpc");
+    #endif //DEBUG 
     ret          = HG_Forward(handle, this->my_rpc_cb, NULL, &in);
     assert(ret == 0);
     (void)ret;
@@ -180,11 +203,9 @@ void Mercury_Engine::hg_engine_print_self_addr(void) {
 
 /* callback triggered upon completion of bulk transfer */
 hg_return_t Mercury_Engine::my_rpc_handler_bulk_cb(const struct hg_cb_info* info) {
-    printf("lmao1\n");
     void* buffer = info->arg;
 
     printf("%s\n", (char*)buffer);
-    printf("lmao1\n");
 
     return hg_return(0);
 }
