@@ -8,10 +8,12 @@
 #include <bits/types/struct_iovec.h>
 #include <cstdlib>
 #include <memory>
+#include <sys/types.h>
 #include <thread>
 #include <vector>
 
 #define SERVER_PORT 5000
+
 
 class PersistanceManager {
 public:
@@ -20,7 +22,7 @@ public:
 
     bool storage_server_start();
     void initialize_workers();
-    void persist(const struct iovec* iov, int iovcnt, const char* path);
+    void persist(const char* path, void* data, uint64_t size);
     void setPersistanceStrategy(std::unique_ptr<PersistanceStrategy>&& persistanceStrategy);
 
 private:
@@ -29,6 +31,10 @@ private:
     std::thread storage_server_thread;
     std::unique_ptr<PersistanceStrategy> persistanceStrategy;
     Mercury_Engine* mercury_engine = nullptr;
+
+    uint self_worker_index;
+
+
 
     static void storage_server_loop();
 

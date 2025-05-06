@@ -1,33 +1,35 @@
 #ifndef __MERCURY_ENGINE_H
 #define __MERCURY_ENGINE_H
 
+#include <cstdint>
 #include <cstdlib>
 #include <mercury.h>
 #include <mercury_config.h>
 #include <mercury_core_types.h>
 #include <mercury_macros.h>
 #include <mercury_types.h>
-#include <string>
+#include <mercury_proc_string.h>
 
 MERCURY_GEN_PROC(my_rpc_out_t, ((int32_t)(ret)))
-MERCURY_GEN_PROC(my_rpc_in_t, ((int32_t)(input_val))((hg_bulk_t)(bulk_handle)))
+MERCURY_GEN_PROC(my_rpc_in_t, ((uint64_t)(size))((hg_const_string_t)(file_path))((hg_bulk_t)(bulk_handle)))
 
 class Mercury_Engine {
 
   protected:
-
-    static Mercury_Engine* mercury_engine_;
+    // static Mercury_Engine* mercury_engine_;
 
   public:
     Mercury_Engine(const char* local_addr, hg_bool_t listen);
-    static Mercury_Engine* GetInstance();
+    // static Mercury_Engine* GetInstance(const char* self_ip);
+    // static Mercury_Engine* GetInstance();
 
     ~Mercury_Engine();
 
     /* dedicated thread function to drive Mercury progress */
     static void* hg_progress_fn(void* foo);
 
-    void run_my_rpc(const char* svr_addr_str, int value, std::string message);
+    // trigger rpc on remote
+    void run_my_rpc(const char* svr_addr_str, const char* file_path, void* data, uint64_t size);
     void hg_engine_print_self_addr(void);
 
   private:
@@ -39,9 +41,13 @@ class Mercury_Engine {
     /* callback triggered upon receipt of rpc response */
     static hg_return_t my_rpc_cb(const struct hg_cb_info* info);
 
+    // function triggered on remote when calling rpc
     static hg_return_t my_rpc_handler(hg_handle_t handle);
 
+    // callback triggered upon bompletion of bulk transfer
     static hg_return_t my_rpc_handler_bulk_cb(const struct hg_cb_info* info);
+
+    void hg_engine_addr_free(hg_addr_t address);
 };
 
 #endif // __MERCURY_ENGINE_H

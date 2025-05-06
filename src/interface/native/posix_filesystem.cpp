@@ -102,9 +102,11 @@ FILE* fopen64(const char* pathname, const char* mode) {
 }
 
 ssize_t write(int fd, const void* buf, size_t count) {
-    if (!passthrough)
-        return ((libc_write_t)dlsym(RTLD_NEXT, "write"))(fd, buf, count);
-    return passthrough->passthrough_write(fd, buf, count);
+    // if (!passthrough)
+
+    printf("write(%d, %zu)\n", fd, count);
+    return ((libc_write_t)dlsym(RTLD_NEXT, "write"))(fd, buf, count);
+    // return passthrough->passthrough_write(fd, buf, count);
 }
 
 ssize_t writev(int fd, const struct iovec* iov, int iovcnt) {

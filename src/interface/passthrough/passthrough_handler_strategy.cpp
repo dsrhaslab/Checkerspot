@@ -5,6 +5,8 @@
 
 PassthroughStrategy::PassthroughStrategy() {
 
+    unsetenv("LD_PRELOAD");
+
 #ifdef DEBUG
     Log::log_message(LogLevel1, "PassthroughStrategy Constructor");
 #endif // DEBUG

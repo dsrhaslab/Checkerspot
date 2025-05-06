@@ -1,4 +1,5 @@
 #include <cassert>
+#include <cstdint>
 #include <cstdio>
 #include <cstring>
 #include <dlfcn.h>
@@ -46,7 +47,11 @@ int OptimizedPassthrough::close_fd(int fd) {
     return this->checkpoint_file_fds.erase(fd);
 }
 
-ssize_t OptimizedPassthrough::persist_checkpoint_data(int fd, const struct iovec* iov, int iovcnt) {
+ssize_t OptimizedPassthrough::persist_checkpoint_data(int fd, void* data, uint64_t size) {
+
+#ifdef DEBUG
+    Log::log_message(LogLevel1, "Persistance request of data: {%s}", (char*)data);
+#endif // DEBUG
 
 #ifdef DEBUG
     Log::log_message(LogLevel1, "looking for fd: %d in set", fd);
@@ -63,7 +68,7 @@ ssize_t OptimizedPassthrough::persist_checkpoint_data(int fd, const struct iovec
             ReadLock lock(this->mutex);
             path = this->checkpoint_name_map.find(fd)->second;
         }
-        this->PassthroughStrategy::persistance_manager->persist(iov, iovcnt, path);
+        this->PassthroughStrategy::persistance_manager->persist(path, data, size);
     }
 #ifdef DEBUG
     else
@@ -171,15 +176,31 @@ ssize_t OptimizedPassthrough::passthrough_write(int fd, const void* buf, size_t 
 }
 
 ssize_t OptimizedPassthrough::passthrough_writev(int fd, const struct iovec* iov, int iovcnt) {
-    int size = ((libc_writev_t)dlsym(RTLD_NEXT, "writev"))(fd, iov, iovcnt);
+    int ret = ((libc_writev_t)dlsym(RTLD_NEXT, "writev"))(fd, iov, iovcnt);
 
 #ifdef DEBUG
     Log::log_message(LogLevel1, "passthrough writev");
 #endif // DEBUG
 
+    uint64_t size = 0;
+
+    for (int i = 0; i < iovcnt; i++) {
+        size += iov[i].iov_len;
+    }
+
+    // buffer allocated on write operation will be released when rpc transfer is completed
+    char* checkpoint_data = (char*)calloc(sizeof(char), size);
+
+    uint32_t offset = 0;
+
+    for (int i = 0; i < iovcnt; i++) {
+        memcpy(checkpoint_data + offset, iov[i].iov_base, iov->iov_len);
+        offset += iov[i].iov_len;
+    }
+
     // TODO implement persistence
-    this->persist_checkpoint_data(fd, iov, iovcnt);
-    return size;
+    this->persist_checkpoint_data(fd, checkpoint_data, size);
+    return ret;
 }
 
 int OptimizedPassthrough::passthrough_close(int fd) {
@@ -187,7 +208,7 @@ int OptimizedPassthrough::passthrough_close(int fd) {
 
     this->close_fd(fd);
 
-    return 0;//ret;
+    return 0; // ret;
 }
 
 int OptimizedPassthrough::passthrough_fclose(FILE* stream) {

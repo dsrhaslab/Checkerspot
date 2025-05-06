@@ -35,6 +35,7 @@ add_library(${CMAKE_PROJECT_NAME} SHARED
     src/persistance_manager/persistance_stratagies/persist_on_all_neighbours/persist_on_all_neighbours.cpp
     src/persistance_manager/persistance_stratagies/persistance_stratagies.cpp
     src/mercury/mercury_engine.cpp
+    src/mercury/mercury_state.cpp
 )
 
 find_package(

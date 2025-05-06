@@ -1,10 +1,11 @@
 #include "mercury_engine.h"
+#include "mercury_state.h"
 #include "src/logging/logger.h"
-#include "src/interface/native/posix_filesystem.h"
 
-#include <mercury_types.h>
 #include <aio.h>
 #include <cassert>
+#include <cmath>
+#include <cstdint>
 #include <cstdlib>
 #include <mercury.h>
 #include <mercury_bulk.h>
@@ -17,26 +18,29 @@
 #include <string>
 #include <unistd.h>
 
-Mercury_Engine *Mercury_Engine::mercury_engine_ = nullptr;
+// Mercury_Engine* Mercury_Engine::mercury_engine_ = nullptr;
 
-Mercury_Engine* Mercury_Engine::GetInstance() {
-    if(mercury_engine_==nullptr){
-        mercury_engine_ = new Mercury_Engine("tcp", HG_FALSE);
-    }
-    return mercury_engine_;
-}
+static bool hg_progress_shutdown_flag = false;
 
-Mercury_Engine::Mercury_Engine(const char* local_addr, hg_bool_t listen) {
+// Mercury_Engine* Mercury_Engine::GetInstance(const char* self_ip) {
+//     if (mercury_engine_ == nullptr) {
+//         mercury_engine_ = new Mercury_Engine(self_ip, HG_TRUE);
+//     }
+//     return mercury_engine_;
+// }
+//
+// Mercury_Engine* Mercury_Engine::GetInstance() {
+//     assert(mercury_engine_ != nullptr);
+//     return mercury_engine_;
+// }
+//
+Mercury_Engine::Mercury_Engine(const char* self_ip, hg_bool_t listen) {
 
 #ifdef DEBUG
     Log::log_message(LogLevel3, "Mercury_Engine constructor");
 #endif // DEBUG
 
-    this->hg_class = HG_Init(local_addr, listen);
-
-#ifdef DEBUG
-    Log::log_message(LogLevel1, "lmao");
-#endif // DEBUG
+    this->hg_class = HG_Init(self_ip, listen);
 
     assert(this->hg_class);
 
@@ -47,23 +51,55 @@ Mercury_Engine::Mercury_Engine(const char* local_addr, hg_bool_t listen) {
     this->hg_id = MERCURY_REGISTER(this->hg_class, "my_rpc", my_rpc_in_t, my_rpc_out_t, this->my_rpc_handler);
 
     int ret = pthread_create(&this->hg_progress_tid, NULL, this->hg_progress_fn, this->hg_context);
+
+    assert(ret == 0);
 }
 
 Mercury_Engine::~Mercury_Engine() {
+    int ret;
+
+    /* tell progress thread to wrap things up */
+    hg_progress_shutdown_flag = true;
+
+    /* wait for it to shutdown cleanly */
+    ret = pthread_join(this->hg_progress_tid, NULL);
+    assert(ret == 0);
+    (void)ret;
+
+    HG_Deregister(this->hg_class, this->hg_id);
+
+    HG_Context_destroy(this->hg_context);
+
+    HG_Finalize(this->hg_class);
+
+    return;
+}
+
+void Mercury_Engine::hg_engine_addr_free(hg_addr_t address) {
+    hg_return_t ret;
+
+    ret = HG_Addr_free(this->hg_class, address);
+    assert(ret == HG_SUCCESS);
+    return;
 }
 
 void* Mercury_Engine::hg_progress_fn(void* foo) {
+
     hg_return_t  ret;
     unsigned int actual_count;
     (void)foo;
 
+    // very weird line from example code used here
+    //  TODO better understand utilization
     hg_context_t* hg_context = (hg_context_t*)foo;
 
-    while (true) {
+    while (!hg_progress_shutdown_flag) {
         do {
             ret = HG_Trigger(hg_context, 0, 1, &actual_count);
-        } while ((ret == HG_SUCCESS) && actual_count);
-        HG_Progress(hg_context, 100);
+        } while ((ret == HG_SUCCESS) && actual_count && !hg_progress_shutdown_flag);
+        if (!hg_progress_shutdown_flag) {
+            HG_Progress(hg_context, 100);
+        }
     }
     return (NULL);
 }
@@ -72,6 +108,8 @@ void* Mercury_Engine::hg_progress_fn(void* foo) {
 hg_return_t Mercury_Engine::my_rpc_cb(const struct hg_cb_info* info) {
     my_rpc_out_t out;
     hg_return_t  ret;
+
+    MercuryState* mercury_state = (MercuryState*)info->arg;
 
     assert(info->ret == HG_SUCCESS);
 
@@ -82,32 +120,34 @@ hg_return_t Mercury_Engine::my_rpc_cb(const struct hg_cb_info* info) {
 
     printf("Got response ret: %d\n", out.ret);
 
+    // free resources associated with mercury_state
+    delete mercury_state;
+    HG_Free_output(info->info.forward.handle, &out);
+    HG_Destroy(info->info.forward.handle);
+
+    // TODO signal to thread
+
     return HG_SUCCESS;
 }
 
-void Mercury_Engine::run_my_rpc(const char* svr_addr_str, int value, std::string message) {
-    hg_addr_t             svr_addr;
+void Mercury_Engine::run_my_rpc(const char* svr_addr_str, const char* file_path, void* data, hg_size_t size) {
+    hg_addr_t             hg_server_address;
     my_rpc_in_t           in;
     const struct hg_info* hgi;
     hg_return_t           ret;
 
     /* address lookup. */
-    HG_Addr_lookup2(this->hg_class, svr_addr_str, &svr_addr);
+    HG_Addr_lookup2(this->hg_class, svr_addr_str, &hg_server_address);
 
     hg_handle_t handle;
 
-    void* buffer = calloc(1, 512);
-    sprintf((char*)buffer, "%s", message.c_str());
-
-    hg_size_t size = 512;
-
-    /* create create handle to represent this rpc operation */
-    HG_Create(this->hg_context, svr_addr, this->hg_id, &handle);
+    /* create handle to represent this rpc operation */
+    HG_Create(this->hg_context, hg_server_address, this->hg_id, &handle);
 
     ret = HG_Bulk_create(
         this->hg_class,
         1,
-        &buffer,
+        &data,
         &size,
         HG_BULK_READ_ONLY,
         &in.bulk_handle);
@@ -116,13 +156,20 @@ void Mercury_Engine::run_my_rpc(const char* svr_addr_str, int value, std::string
     /* Send rpc. Note that we are also transmitting the bulk handle in the
      * input struct.  It was set above.
      */
-    in.input_val = value;
-    #ifdef DEBUG
-        Log::log_message(LogLevel3, "forwarding rpc");
-    #endif //DEBUG 
-    ret          = HG_Forward(handle, this->my_rpc_cb, NULL, &in);
+    in.file_path = file_path;
+    in.size = size;
+
+#ifdef DEBUG
+    Log::log_message(LogLevel2, "forwarding rpc");
+#endif // DEBUG
+       //
+    MercuryState* mercury_state = new MercuryState(data, in.bulk_handle);
+
+    ret = HG_Forward(handle, this->my_rpc_cb, mercury_state, &in);
     assert(ret == 0);
     (void)ret;
+
+    this->hg_engine_addr_free(hg_server_address);
 
     return;
 }
@@ -133,27 +180,26 @@ hg_return_t Mercury_Engine::my_rpc_handler(hg_handle_t handle) {
     my_rpc_in_t in;
     hg_bulk_t   bulk_handle;
 
-    void* buffer = calloc(1, 512);
-
     /* decode input */
     ret = HG_Get_input(handle, &in);
     assert(ret == HG_SUCCESS);
 
-    printf(
-        "Got RPC request with input_val: %d\n", in.input_val);
+    #ifdef DEBUG
+        Log::log_message(LogLevel1,  "Got RPC request with file path: %s and size %lu\n", in.file_path, in.size);
+    #endif //DEBUG 
 
     const struct hg_info* hgi;
 
     hgi = HG_Get_info(handle);
     assert(hgi);
 
-    hg_size_t size = 512;
+    void*     buffer = calloc(1, in.size);
 
     ret = HG_Bulk_create(
         hgi->hg_class,
         1,
         &buffer,
-        &size,
+        &in.size,
         HG_BULK_WRITE_ONLY,
         &bulk_handle);
     assert(ret == 0);
@@ -169,7 +215,7 @@ hg_return_t Mercury_Engine::my_rpc_handler(hg_handle_t handle) {
         0,
         bulk_handle,
         0,
-        size,
+        in.size,
         HG_OP_ID_IGNORE);
 
     assert(ret == 0);
@@ -205,7 +251,11 @@ void Mercury_Engine::hg_engine_print_self_addr(void) {
 hg_return_t Mercury_Engine::my_rpc_handler_bulk_cb(const struct hg_cb_info* info) {
     void* buffer = info->arg;
 
-    printf("%s\n", (char*)buffer);
+    #ifdef DEBUG
+        Log::log_message(LogLevel1, "received bulk transfer with data: %s", (char*)buffer);
+    #endif //DEBUG 
+
+    free(buffer);
 
     return hg_return(0);
 }

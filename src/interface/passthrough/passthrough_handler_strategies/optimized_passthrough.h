@@ -43,6 +43,6 @@ class OptimizedPassthrough: public PassthroughStrategy {
 
     void    check_and_assign_checkpoint_fd(const char* path, const char* pattern, int& fd);
     int     close_fd(int fd);
-    ssize_t persist_checkpoint_data(int fd, const struct iovec* iov, int iovcnt);
+    ssize_t persist_checkpoint_data(int fd, void* checkpoint_data, uint64_t size);
 };
 #endif // __OPTIMIZED_PASSTHROUGH__
