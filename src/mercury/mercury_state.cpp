@@ -1,11 +1,21 @@
 #include "mercury_state.h"
+#include <cstdint>
 #include <cstdlib>
 #include <mercury_bulk.h>
+#include <mercury_proc_string.h>
 #include <mercury_types.h>
+#include <sys/types.h>
 
-MercuryState::MercuryState(void* buffer, hg_bulk_t bulk_handle) {
+MercuryState::MercuryState(void* buffer, hg_bulk_t& bulk_handle) {
     this->buffer = buffer;
     this->bulk_handle = bulk_handle;
+}
+
+MercuryState::MercuryState(hg_handle_t& handle, void* buffer, uint64_t& size, hg_const_string_t path){
+    this->buffer = buffer;
+    this->size = size;
+    this->path = path;
+    this->handle = handle;
 }
 
 MercuryState::~MercuryState() {

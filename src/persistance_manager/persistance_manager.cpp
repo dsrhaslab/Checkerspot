@@ -1,4 +1,3 @@
-
 #include <arpa/inet.h>
 #include <cassert>
 #include <cstddef>
@@ -6,14 +5,12 @@
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
-#include <iostream>
 #include <memory>
 #include <mercury_config.h>
 #include <mercury_macros.h>
 #include <mercury_types.h>
 #include <netdb.h>
 #include <sys/socket.h>
-#include <thread>
 #include <unistd.h>
 
 #include "persistance_manager.h"
@@ -34,13 +31,14 @@ PersistanceManager::~PersistanceManager() {
     delete this->mercury_engine;
 }
 
-void PersistanceManager::persist(const char* path, void* data, uint64_t size) {
+ssize_t PersistanceManager::persist(const char* path, void* data, uint64_t size) {
 #ifdef DEBUG
     Log::log_message(LogLevel1, "persist");
 #endif // DEBUG
 
     assert(this->persistanceStrategy);
-    this->persistanceStrategy->persist(
+
+    return this->persistanceStrategy->persist(
         this->mercury_engine,
         this->workers,
         this->self_worker_index,

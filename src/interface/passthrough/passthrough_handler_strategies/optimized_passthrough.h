@@ -37,12 +37,12 @@ class OptimizedPassthrough: public PassthroughStrategy {
     std::shared_mutex mutex;
 
   private:
-    char                       pattern[11] = "checkpoint";
+    char*                      pattern;
     std::set<int>              checkpoint_file_fds;
     std::map<int, const char*> checkpoint_name_map;
 
     void    check_and_assign_checkpoint_fd(const char* path, const char* pattern, int& fd);
     int     close_fd(int fd);
-    ssize_t persist_checkpoint_data(int fd, void* checkpoint_data, uint64_t size);
+    bool persist_checkpoint_data(int fd, void* checkpoint_data, uint64_t size, ssize_t* bytes_writen);
 };
 #endif // __OPTIMIZED_PASSTHROUGH__

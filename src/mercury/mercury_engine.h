@@ -7,10 +7,11 @@
 #include <mercury_config.h>
 #include <mercury_core_types.h>
 #include <mercury_macros.h>
-#include <mercury_types.h>
 #include <mercury_proc_string.h>
+#include <mercury_types.h>
+#include <sys/types.h>
 
-MERCURY_GEN_PROC(my_rpc_out_t, ((int32_t)(ret)))
+MERCURY_GEN_PROC(my_rpc_out_t, ((int32_t)(bytes_writen)))
 MERCURY_GEN_PROC(my_rpc_in_t, ((uint64_t)(size))((hg_const_string_t)(file_path))((hg_bulk_t)(bulk_handle)))
 
 class Mercury_Engine {
@@ -29,8 +30,8 @@ class Mercury_Engine {
     static void* hg_progress_fn(void* foo);
 
     // trigger rpc on remote
-    void run_my_rpc(const char* svr_addr_str, const char* file_path, void* data, uint64_t size);
-    void hg_engine_print_self_addr(void);
+    ssize_t run_my_rpc(const char* svr_addr_str, const char* file_path, void* data, uint64_t size);
+    void    hg_engine_print_self_addr(void);
 
   private:
     hg_context_t* hg_context;

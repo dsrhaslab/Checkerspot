@@ -4,14 +4,13 @@
 #include "src/persistance_manager/persistance_stratagies/persistance_stratagies.h"
 
 #include <cstdint>
-
-void send_data(Worker destination_worker, std::string message);
+#include <sys/types.h>
 
 class PersistOnAllNeighbours : public PersistanceStrategy {
 
   public:
     PersistOnAllNeighbours() = default;
-    void persist(
+    ssize_t persist(
         Mercury_Engine*      mercury_engine,
         std::vector<Worker>& worker_vector,
         uint                 self_worker_index,

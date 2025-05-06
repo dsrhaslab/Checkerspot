@@ -2,6 +2,7 @@
 
 #include <arpa/inet.h>
 #include <cstdint>
+#include <cstdio>
 #include <netinet/in.h>
 #include <string>
 
@@ -10,7 +11,7 @@
 #include "src/mercury/mercury_engine.h"
 #include "src/worker/worker.h"
 
-void PersistanceStrategy::send_data(
+ssize_t PersistanceStrategy::send_data(
     Mercury_Engine* mercury_engine,
     Worker&         destination_worker,
     const char*     file_path,
@@ -21,5 +22,10 @@ void PersistanceStrategy::send_data(
     Log::log_message(LogLevel1, "GetInstance");
 #endif // DEBUG
 
-    mercury_engine->run_my_rpc(destination_worker.server_ip_address, file_path, data, size);
+    return mercury_engine->run_my_rpc(
+        destination_worker.server_ip_address,
+        file_path,
+        data,
+        size
+    );
 }

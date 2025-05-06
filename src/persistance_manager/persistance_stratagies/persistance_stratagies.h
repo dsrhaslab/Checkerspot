@@ -4,6 +4,7 @@
 #define PERSISTANCE_STRATEGY_H
 
 #include <cstdint>
+#include <sys/types.h>
 #include <vector>
 
 #include "src/mercury/mercury_engine.h"
@@ -15,7 +16,7 @@ class PersistanceStrategy {
 
   public:
     virtual ~PersistanceStrategy() = default;
-    virtual void persist(
+    virtual ssize_t persist(
         Mercury_Engine*      mercury_engine,
         std::vector<Worker>& worker_vector,
         uint                 self_worker_index,
@@ -23,7 +24,7 @@ class PersistanceStrategy {
         void*                data,
         uint64_t             size) = 0;
 
-    virtual void send_data(
+    virtual ssize_t send_data(
         Mercury_Engine* mercury_engine,
         Worker&         destination_worker,
         const char*     file_path,
