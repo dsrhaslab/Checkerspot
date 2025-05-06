@@ -11,7 +11,7 @@ class PersistOnAllNeighbours : public PersistanceStrategy {
   public:
     PersistOnAllNeighbours() = default;
     ssize_t persist(
-        Mercury_Engine*      mercury_engine,
+        PersistanceRPC*      persistance_rpc,
         std::vector<Worker>& worker_vector,
         uint                 self_worker_index,
         const char*          path,
