@@ -8,10 +8,11 @@
 
 #include "persistance_stratagies.h"
 #include "src/logging/logger.h"
+#include "src/mercury/mercury_engine.h"
 #include "src/worker/worker.h"
 
 ssize_t PersistanceStrategy::send_data(
-    PersistanceRPC* persistance_rpc,
+    Mercury_Engine* mercury_engine,
     Worker&         destination_worker,
     const char*     file_path,
     void*           data,
@@ -21,10 +22,5 @@ ssize_t PersistanceStrategy::send_data(
     Log::log_message(LogLevel1, "GetInstance");
 #endif // DEBUG
 
-    return persistance_rpc->run_persist_data_RPC(
-        destination_worker.server_ip_address,
-        file_path,
-        data,
-        size
-    );
+    return mercury_engine->run_my_rpc(destination_worker.server_ip_address, file_path, data, size);
 }

@@ -3,7 +3,6 @@
 
 #include "persistance_stratagies/persistance_stratagies.h"
 #include "src/mercury/mercury_engine.h"
-#include "src/mercury/persistance_rpc.h"
 #include "src/worker/worker.h"
 
 #include <bits/types/struct_iovec.h>
@@ -28,7 +27,6 @@ class PersistanceManager {
     uint                                 self_worker_index;
     std::unique_ptr<PersistanceStrategy> persistanceStrategy;
     Mercury_Engine*                      mercury_engine  = nullptr;
-    PersistanceRPC*                      persistance_rpc = nullptr;
 };
 
 #endif // PERSISTANCE_MANAGER_H

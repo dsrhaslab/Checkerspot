@@ -25,11 +25,9 @@ PersistanceManager::PersistanceManager() {
 
     char* self_worker_ip = this->workers[this->self_worker_index].server_ip_address;
     this->mercury_engine = new Mercury_Engine(self_worker_ip, HG_TRUE);
-    this->persistance_rpc = new PersistanceRPC(this->mercury_engine);
 }
 
 PersistanceManager::~PersistanceManager() {
-    delete this->persistance_rpc;
     delete this->mercury_engine;
 }
 
@@ -41,7 +39,7 @@ ssize_t PersistanceManager::persist(const char* path, void* data, uint64_t size)
     assert(this->persistanceStrategy);
 
     return this->persistanceStrategy->persist(
-        this->persistance_rpc,
+        this->mercury_engine,
         this->workers,
         this->self_worker_index,
         path,
