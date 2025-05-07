@@ -23,12 +23,14 @@ PersistanceManager::PersistanceManager() {
 #endif // DEBUG
     this->initialize_workers();
 
-    char* self_worker_ip = this->workers[this->self_worker_index].server_ip_address;
-    this->mercury_engine = new Mercury_Engine(self_worker_ip, HG_TRUE);
+    char* self_worker_ip  = this->workers[this->self_worker_index].server_ip_address;
+    this->mercury_engine  = new Mercury_Engine(self_worker_ip, HG_TRUE);
+    this->persistance_RPC = new PersistanceRPC(this->mercury_engine);
 }
 
 PersistanceManager::~PersistanceManager() {
     delete this->mercury_engine;
+    delete this->persistance_RPC;
 }
 
 ssize_t PersistanceManager::persist(const char* path, void* data, uint64_t size) {
@@ -39,13 +41,12 @@ ssize_t PersistanceManager::persist(const char* path, void* data, uint64_t size)
     assert(this->persistanceStrategy);
 
     return this->persistanceStrategy->persist(
-        this->mercury_engine,
+        this->persistance_RPC,
         this->workers,
         this->self_worker_index,
         path,
         data,
-        size
-    );
+        size);
 }
 
 void PersistanceManager::setPersistanceStrategy(std::unique_ptr<PersistanceStrategy>&& persistanceStrategy) {
@@ -56,7 +57,6 @@ void PersistanceManager::setPersistanceStrategy(std::unique_ptr<PersistanceStrat
 
     this->persistanceStrategy = std::move(persistanceStrategy);
 }
-
 
 void PersistanceManager::initialize_workers() {
 

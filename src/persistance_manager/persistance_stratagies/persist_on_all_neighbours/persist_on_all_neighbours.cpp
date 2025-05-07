@@ -1,4 +1,3 @@
-#include "src/mercury/mercury_engine.h"
 #include <arpa/inet.h>
 #include <cstdint>
 #include <cstdlib>
@@ -12,7 +11,7 @@
 #include "src/worker/worker.h"
 
 ssize_t PersistOnAllNeighbours::persist(
-    Mercury_Engine*      mercury_engine,
+    PersistanceRPC*      persistance_RPC,
     std::vector<Worker>& worker_vector,
     uint                 self_worker_index,
     const char*          path,
@@ -38,7 +37,7 @@ ssize_t PersistOnAllNeighbours::persist(
 #endif // DEBUG
 
         ssize_t ret = this->PersistanceStrategy::send_data(
-            mercury_engine,
+            persistance_RPC,
             worker_vector[i],
             path,
             data,

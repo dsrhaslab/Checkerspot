@@ -2,6 +2,7 @@
 #define __MERCURY_STATE_H__
 
 #include <cstdint>
+#include <mercury_core_types.h>
 #include <mercury_proc_string.h>
 #include <mercury_types.h>
 #include <sys/types.h>
@@ -17,6 +18,13 @@ class MercuryState {
     hg_handle_t       handle;
     uint              size;
     hg_const_string_t path;
+
+    void create_hg_handler(
+        const char* server_address_string,
+        hg_id_t hg_id,
+        hg_addr_t* server_address,
+        hg_handle_t* handle
+    );
 
   private:
 };

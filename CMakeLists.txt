@@ -37,7 +37,7 @@ add_library(${CMAKE_PROJECT_NAME} SHARED
     src/mercury/mercury_engine.cpp
     src/mercury/mercury_state.cpp
     src/storage_hierarchy/storage_hierarchy.cpp
-    # src/mercury/persistance_rpc.cpp
+    src/mercury/persistance_RPC.cpp
 )
 
 find_package(
