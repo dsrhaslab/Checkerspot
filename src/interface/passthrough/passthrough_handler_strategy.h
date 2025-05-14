@@ -7,8 +7,6 @@ class PassthroughStrategy {
 public:
     PassthroughStrategy();
 
-    void initialize();
-
     virtual ~PassthroughStrategy() = 0;
 
     virtual int   passthrough_open(const char* path, int flags) = 0;
@@ -25,8 +23,6 @@ public:
     virtual int passthrough_fclose(FILE* stream) = 0;
 
     PersistanceManager*        persistance_manager;
-
-private:
 };
 
 #endif // __PASSTHROUGH_STRATEGY__

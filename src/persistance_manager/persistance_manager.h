@@ -12,8 +12,6 @@
 #include <sys/types.h>
 #include <vector>
 
-#define SERVER_PORT 5000
-
 class PersistanceManager {
   public:
     PersistanceManager();

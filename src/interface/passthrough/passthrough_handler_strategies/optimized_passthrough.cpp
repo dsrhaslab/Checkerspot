@@ -24,10 +24,8 @@ OptimizedPassthrough::OptimizedPassthrough() {
 OptimizedPassthrough::~OptimizedPassthrough() {}
 
 int OptimizedPassthrough::close_fd(int fd) {
-    {
-        WriteLock lock(this->mutex);
-        return this->checkpoint_file_fds.erase(fd);
-    }
+    WriteLock lock(this->mutex);
+    return this->checkpoint_file_fd_set.erase(fd);
 }
 
 bool OptimizedPassthrough::persist_checkpoint_data(int fd, void* data, uint64_t size, ssize_t* bytes_writen) {
@@ -45,7 +43,7 @@ bool OptimizedPassthrough::persist_checkpoint_data(int fd, void* data, uint64_t 
     const char* path;
     {
         ReadLock lock(this->mutex);
-        fd_is_checkpoint = this->checkpoint_file_fds.find(fd) != this->checkpoint_file_fds.end();
+        fd_is_checkpoint = this->checkpoint_file_fd_set.find(fd) != this->checkpoint_file_fd_set.end();
 
 #ifdef DEBUG
         Log::log_message(LogLevel2, "found fd: %d in set", fd);
@@ -82,7 +80,7 @@ void OptimizedPassthrough::check_and_assign_checkpoint_fd(const char* path, cons
 #endif // DEBUG
         {
             WriteLock lock(this->mutex);
-            this->checkpoint_file_fds.insert(fd);
+            this->checkpoint_file_fd_set.insert(fd);
             this->checkpoint_name_map.insert({fd, path});
         }
     }

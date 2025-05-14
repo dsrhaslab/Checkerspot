@@ -14,8 +14,8 @@ typedef std::shared_mutex      Lock;
 typedef std::unique_lock<Lock> WriteLock; // C++ 11
 typedef std::shared_lock<Lock> ReadLock;  // C++ 14
 
-//singleton class to avoid issues with static initialization
-class OptimizedPassthrough: public PassthroughStrategy {
+// singleton class to avoid issues with static initialization
+class OptimizedPassthrough : public PassthroughStrategy {
 
   public:
     OptimizedPassthrough();
@@ -38,11 +38,11 @@ class OptimizedPassthrough: public PassthroughStrategy {
 
   private:
     char*                      pattern;
-    std::set<int>              checkpoint_file_fds;
+    std::set<int>              checkpoint_file_fd_set;
     std::map<int, const char*> checkpoint_name_map;
 
-    void    check_and_assign_checkpoint_fd(const char* path, const char* pattern, int& fd);
-    int     close_fd(int fd);
+    void check_and_assign_checkpoint_fd(const char* path, const char* pattern, int& fd);
+    int  close_fd(int fd);
     bool persist_checkpoint_data(int fd, void* checkpoint_data, uint64_t size, ssize_t* bytes_writen);
 };
 #endif // __OPTIMIZED_PASSTHROUGH__
