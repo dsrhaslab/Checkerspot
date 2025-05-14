@@ -23,7 +23,7 @@ PersistanceManager::PersistanceManager() {
 #endif // DEBUG
     this->initialize_workers();
 
-    char* self_worker_ip  = this->workers[this->self_worker_index].server_ip_address;
+    char* self_worker_ip  = this->workers[this->self_worker_index].worker_ip_address;
     this->mercury_engine  = new Mercury_Engine(self_worker_ip, HG_TRUE);
     this->persistance_RPC = new PersistanceRPC(this->mercury_engine);
 }
@@ -86,7 +86,7 @@ void PersistanceManager::initialize_workers() {
     Log::log_message(LogLevel2, "setting up workers");
 
     for (auto worker : this->workers) {
-        Log::log_message(LogLevel3, "worker ip: %s", worker.server_ip_address);
+        Log::log_message(LogLevel3, "worker ip: %s", worker.worker_ip_address);
     }
 
 #endif // DEBUG

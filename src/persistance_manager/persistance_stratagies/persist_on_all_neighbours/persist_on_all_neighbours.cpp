@@ -33,7 +33,7 @@ ssize_t PersistOnAllNeighbours::persist(
         }
 
 #ifdef DEBUG
-        Log::log_message(LogLevel2, "sending data to worker with ip: %s", worker_vector[i].server_ip_address);
+        Log::log_message(LogLevel2, "sending data to worker with ip: %s", worker_vector[i].worker_ip_address);
 #endif // DEBUG
 
         ssize_t ret = this->PersistanceStrategy::send_data(

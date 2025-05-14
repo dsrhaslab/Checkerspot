@@ -21,5 +21,5 @@ ssize_t PersistanceStrategy::send_data(
     Log::log_message(LogLevel1, "GetInstance");
 #endif // DEBUG
 
-    return persistance_RPC->run_my_rpc(destination_worker.server_ip_address, file_path, data, size);
+    return persistance_RPC->run_my_rpc(destination_worker.worker_ip_address, file_path, data, size);
 }
