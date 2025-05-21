@@ -1,3 +1,4 @@
+#include "src/persistance_manager/persistance_strategy/persistance_strategies/persist_on_all_neighbours.h"
 #include <cassert>
 #include <cstdint>
 #include <cstdio>
@@ -31,7 +32,7 @@ int OptimizedPassthrough::close_fd(int fd) {
 bool OptimizedPassthrough::persist_checkpoint_data(int fd, void* data, uint64_t size, ssize_t* bytes_writen) {
 
 #ifdef DEBUG
-    Log::log_message(LogLevel1, "Persistance request of data: {%s}", (char*)data);
+    Log::log_message(LogLevel1, "Persistance request with size: [%d]", size);
 #endif // DEBUG
 
 #ifdef DEBUG
@@ -54,6 +55,9 @@ bool OptimizedPassthrough::persist_checkpoint_data(int fd, void* data, uint64_t 
     }
 
     if (fd_is_checkpoint) {
+
+        this->persistance_manager = new PersistanceManager();
+        this->persistance_manager->setPersistanceStrategy(std::make_unique<PersistOnAllNeighbours>());
 
         *bytes_writen = this->PassthroughStrategy::persistance_manager->persist(
             path,
@@ -196,32 +200,41 @@ ssize_t OptimizedPassthrough::passthrough_writev(int fd, const struct iovec* iov
         return ((libc_writev_t)dlsym(RTLD_NEXT, "writev"))(fd, iov, iovcnt);
     }
 
-
+    // /*
     uint64_t size = 0;
 
     for (int i = 0; i < iovcnt; i++) {
         size += iov[i].iov_len;
     }
 
+    #ifdef DEBUG
+        Log::log_message(LogLevel2, "Allocating buffer of size: [%d]", size);
+    #endif //DEBUG
+
     // buffer allocated on write operation will be released when rpc transfer is completed
     char* checkpoint_data = (char*)calloc(sizeof(char), size);
+
+    assert(checkpoint_data != NULL);
 
     uint32_t offset = 0;
 
     for (int i = 0; i < iovcnt; i++) {
-        memcpy(checkpoint_data + offset, iov[i].iov_base, iov->iov_len);
+        memcpy(checkpoint_data + offset, iov[i].iov_base, iov[i].iov_len);
         offset += iov[i].iov_len;
     }
 
     ssize_t bytes_writen;
 
-    bool persisted = this->persist_checkpoint_data(fd, checkpoint_data, size, &bytes_writen);
+    // bool persisted = this->persist_checkpoint_data(fd, checkpoint_data, size, &bytes_writen);
+    bool persisted = false;
 
     if (persisted) {
         return bytes_writen;
     } else {
         return ((libc_writev_t)dlsym(RTLD_NEXT, "writev"))(fd, iov, iovcnt);
     }
+    //*/
+        return ((libc_writev_t)dlsym(RTLD_NEXT, "writev"))(fd, iov, iovcnt);
 }
 
 int OptimizedPassthrough::passthrough_close(int fd) {
