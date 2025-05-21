@@ -133,6 +133,10 @@ int OptimizedPassthrough::passthrough_open64_variadic(const char* path, int flag
 FILE* OptimizedPassthrough::passthrough_fopen(const char* pathname, const char* mode) {
     FILE* stream = ((libc_fopen_t)dlsym(RTLD_NEXT, "fopen"))(pathname, mode);
 
+    if (stream == NULL) {
+        return NULL;
+    }
+
     int fd = fileno(stream);
 
     this->check_and_assign_checkpoint_fd(pathname, this->pattern, fd);
@@ -141,7 +145,16 @@ FILE* OptimizedPassthrough::passthrough_fopen(const char* pathname, const char* 
 }
 
 FILE* OptimizedPassthrough::passthrough_fopen64(const char* pathname, const char* mode) {
+
+#ifdef DEBUG
+    Log::log_message(LogLevel1, "passthrough fopen64");
+#endif // DEBUG
+
     FILE* stream = ((libc_fopen64_t)dlsym(RTLD_NEXT, "fopen64"))(pathname, mode);
+
+    if (stream == NULL) {
+        return NULL;
+    }
 
     int fd = fileno(stream);
 
@@ -155,6 +168,11 @@ ssize_t OptimizedPassthrough::passthrough_write(int fd, const void* buf, size_t 
 #ifdef DEBUG
     Log::log_message(LogLevel1, "passthrough write");
 #endif // DEBUG
+
+    //check for writes to stdin/out/err
+    if (fd == 0 || fd == 1 || fd == 2){
+        return ((libc_write_t)dlsym(RTLD_NEXT, "write"))(fd, buf, count);
+    }
 
     ssize_t bytes_writen;
 
@@ -172,6 +190,12 @@ ssize_t OptimizedPassthrough::passthrough_writev(int fd, const struct iovec* iov
 #ifdef DEBUG
     Log::log_message(LogLevel1, "passthrough writev");
 #endif // DEBUG
+
+    //check for writes to stdin/out/err
+    if (fd == 0 || fd == 1 || fd == 2){
+        return ((libc_writev_t)dlsym(RTLD_NEXT, "writev"))(fd, iov, iovcnt);
+    }
+
 
     uint64_t size = 0;
 

@@ -7,3 +7,4 @@ build
 *.test
 scripts
 lib
+local

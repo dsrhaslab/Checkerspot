@@ -60,17 +60,19 @@ void PersistanceManager::setPersistanceStrategy(std::unique_ptr<PersistanceStrat
 
 void PersistanceManager::initialize_workers() {
 
+    const char* separator = " ";
+
     assert(getenv("WRKS_ADDRS"));
     assert(getenv("TASK_ID"));
 
     // I hate this name but im using it because it is the same used in DistMonarch
     char* workers = std::getenv("WRKS_ADDRS");
 
-    char* worker_ip = strtok(workers, ",");
+    char* worker_ip = strtok(workers, separator);
 
     while (worker_ip != NULL) {
         this->workers.push_back(Worker(worker_ip));
-        worker_ip = strtok(NULL, ",");
+        worker_ip = strtok(NULL, separator);
     }
 
     this->self_worker_index = atoi(std::getenv("TASK_ID"));

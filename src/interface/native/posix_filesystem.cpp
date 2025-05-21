@@ -17,7 +17,6 @@
 #include "src/logging/logger.h"
 
 #include "src/interface/passthrough/passthrough_handler_strategies/simple_passthrough.h"
-#include "src/persistance_manager/persistance_manager.h"
 
 int mercury_started = 0;
 
@@ -50,6 +49,9 @@ static __attribute__((destructor)) void destroy_method() {
 }
 
 int open(const char* path, int flags, ...) {
+#ifdef DEBUG
+    Log::log_message(LogLevel1, "open called");
+#endif //DEBUG
     if (flags & O_CREAT) {
         va_list args;
 
@@ -71,6 +73,9 @@ int open(const char* path, int flags, ...) {
 }
 
 int open64(const char* path, int flags, ...) {
+#ifdef DEBUG
+    Log::log_message(LogLevel1, "open64 called");
+#endif //DEBUG
     if (flags & O_CREAT) {
         va_list args;
 
@@ -96,18 +101,27 @@ int open64(const char* path, int flags, ...) {
 // }
 
 FILE* fopen64(const char* pathname, const char* mode) {
+#ifdef DEBUG
+    Log::log_message(LogLevel1, "fopen64 called");
+#endif //DEBUG
     if (!passthrough)
         return ((libc_fopen64_t)dlsym(RTLD_NEXT, "fopen64"))(pathname, mode);
     return passthrough->passthrough_fopen(pathname, mode);
 }
 
 ssize_t write(int fd, const void* buf, size_t count) {
+#ifdef DEBUG
+    Log::log_message(LogLevel1, "write called");
+#endif //DEBUG
     if (!passthrough)
         return ((libc_write_t)dlsym(RTLD_NEXT, "write"))(fd, buf, count);
     return passthrough->passthrough_write(fd, buf, count);
 }
 
 ssize_t writev(int fd, const struct iovec* iov, int iovcnt) {
+#ifdef DEBUG
+    Log::log_message(LogLevel1, "writev called");
+#endif //DEBUG
     if (!passthrough)
         return ((libc_writev_t)dlsym(RTLD_NEXT, "writev"))(fd, iov, iovcnt);
     return passthrough->passthrough_writev(fd, iov, iovcnt);
@@ -115,12 +129,18 @@ ssize_t writev(int fd, const struct iovec* iov, int iovcnt) {
 
 // close call. (...)
 int close(int fd) {
+#ifdef DEBUG
+    Log::log_message(LogLevel1, "close called");
+#endif //DEBUG
     if (!passthrough)
         return ((libc_close_t)dlsym(RTLD_NEXT, "close"))(fd);
     return passthrough->passthrough_close(fd);
 }
 
 int fclose(FILE* stream) {
+    #ifdef DEBUG
+        Log::log_message(LogLevel1, "fclose called");
+    #endif //DEBUG
     if (!passthrough)
         return ((libc_fclose_t)dlsym(RTLD_NEXT, "fclose"))(stream);
     return passthrough->passthrough_fclose(stream);

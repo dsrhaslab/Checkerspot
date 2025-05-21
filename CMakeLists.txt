@@ -44,7 +44,7 @@ find_package(
     mercury REQUIRED
     PATHS
     $ENV{INSTALL_DIR}
-    ${CMAKE_CURRENT_SOURCE_DIR}/lib
+    ${CMAKE_CURRENT_SOURCE_DIR}/local
 )
 
 target_link_libraries(
