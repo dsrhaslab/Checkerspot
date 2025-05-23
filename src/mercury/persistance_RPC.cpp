@@ -26,7 +26,7 @@ PersistanceRPC::~PersistanceRPC() {
     HG_Deregister(this->mercury_engine->hg_class, this->hg_id);
 }
 
-ssize_t PersistanceRPC::run_my_rpc(const char* server_address_string, const char* file_path, void* data, hg_size_t size) {
+ssize_t PersistanceRPC::run_persistance_RPC(const char* server_address_string, const char* file_path, void* data, hg_size_t size) {
 
     my_rpc_in_t           in;
     const struct hg_info* hgi;

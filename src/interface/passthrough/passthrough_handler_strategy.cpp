@@ -1,7 +1,7 @@
 #include "src/interface/passthrough/passthrough_handler_strategy.h"
 #include "src/logging/logger.h"
 #include "src/persistance_manager/persistance_manager.h"
-#include "src/persistance_manager/persistance_stratagies/persist_on_all_neighbours/persist_on_all_neighbours.h"
+#include "src/persistance_manager/persistance_strategy/persistance_strategies/persist_on_self.h"
 #include <cassert>
 
 PassthroughStrategy::PassthroughStrategy() {
@@ -11,5 +11,5 @@ PassthroughStrategy::PassthroughStrategy() {
 #endif // DEBUG
 
     this->persistance_manager = new PersistanceManager();
-    this->persistance_manager->setPersistanceStrategy(std::make_unique<PersistOnAllNeighbours>());
+    this->persistance_manager->setPersistanceStrategy(std::make_unique<PersistOnSelf>());
 }

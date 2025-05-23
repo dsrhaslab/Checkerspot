@@ -1,12 +1,14 @@
-#include "src/persistance_manager/persistance_strategy/persistance_strategies/persist_on_all_neighbours.h"
+#include "src/persistance_manager/persistance_strategy/persistance_strategies/persist_on_self.h"
 #include <cassert>
 #include <cstdint>
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
 #include <dlfcn.h>
+#include <map>
 #include <mercury_config.h>
 #include <mercury_types.h>
+#include <set>
 #include <unistd.h>
 #define _UNIX03_SOURCE
 #include <stdlib.h>
@@ -17,66 +19,83 @@
 
 #include "src/persistance_manager/persistance_manager.h"
 
+int mercury_has_started = 0;
+
 OptimizedPassthrough::OptimizedPassthrough() {
+
     assert(getenv("CHECKPOINT_PATTERN"));
     this->pattern = getenv("CHECKPOINT_PATTERN");
+
+    this->checkpoint_file_fd_set = new std::set<int>();
+    this->checkpoint_name_map    = new std::map<int, const char*>();
 }
 
 OptimizedPassthrough::~OptimizedPassthrough() {}
 
 int OptimizedPassthrough::close_fd(int fd) {
     WriteLock lock(this->mutex);
-    return this->checkpoint_file_fd_set.erase(fd);
+    return this->checkpoint_file_fd_set->erase(fd);
 }
 
-bool OptimizedPassthrough::persist_checkpoint_data(int fd, void* data, uint64_t size, ssize_t* bytes_writen) {
+const char* OptimizedPassthrough::check_and_return_checkpoint_path(int fd, bool* fd_is_checkpoint) {
 
 #ifdef DEBUG
-    Log::log_message(LogLevel1, "Persistance request with size: [%d]", size);
+    Log::log_message(LogLevel2, "looking for fd: %d in set", fd);
 #endif // DEBUG
-
-#ifdef DEBUG
-    Log::log_message(LogLevel1, "looking for fd: %d in set", fd);
-#endif // DEBUG
-
-    bool fd_is_checkpoint;
 
     const char* path;
     {
         ReadLock lock(this->mutex);
-        fd_is_checkpoint = this->checkpoint_file_fd_set.find(fd) != this->checkpoint_file_fd_set.end();
+
+        *fd_is_checkpoint = this->checkpoint_file_fd_set->find(fd) != this->checkpoint_file_fd_set->end();
+
+        if (*fd_is_checkpoint) {
 
 #ifdef DEBUG
-        Log::log_message(LogLevel2, "found fd: %d in set", fd);
+            Log::log_message(LogLevel2, "found fd: %d in set", fd);
 #endif // DEBUG
-        if (fd_is_checkpoint) {
-            path = this->checkpoint_name_map.find(fd)->second;
+
+            path = this->checkpoint_name_map->find(fd)->second;
         }
+#ifdef DEBUG
+        else {
+            Log::log_message(LogLevel2, "did not find fd in set");
+        }
+#endif // DEBUG
     }
 
-    if (fd_is_checkpoint) {
-
-        this->persistance_manager = new PersistanceManager();
-        this->persistance_manager->setPersistanceStrategy(std::make_unique<PersistOnAllNeighbours>());
-
-        *bytes_writen = this->PassthroughStrategy::persistance_manager->persist(
-            path,
-            data,
-            size);
-
-        return true;
-    } else {
-        return false;
-    }
+    return path;
 }
 
-void OptimizedPassthrough::check_and_assign_checkpoint_fd(const char* path, const char* pattern, int& fd) {
+ssize_t OptimizedPassthrough::persist_checkpoint_data(const char* path, void* data, size_t size) {
+
+#ifdef DEBUG
+    Log::log_message(LogLevel1, "Persistance request with size: [%d] from pid [%d]", size, getpid());
+#endif // DEBUG
+
+#ifdef DEBUG
+    Log::log_message(LogLevel1, "State of mercury_has_started: [%d]", mercury_has_started);
+#endif // DEBUG
+
+    if (!mercury_has_started) {
+        this->persistance_manager = new PersistanceManager();
+        this->persistance_manager->setPersistanceStrategy(std::make_unique<PersistOnSelf>());
+        mercury_has_started = 1;
+    }
+
+    return this->PassthroughStrategy::persistance_manager->persist(
+        path,
+        data,
+        size);
+}
+
+void OptimizedPassthrough::check_and_assign_checkpoint_fd(const char* path, const char* pattern, int fd) {
 
 #ifdef DEBUG
     Log::log_message(LogLevel2, "checking for checkpoint file: %s", path);
 #endif // DEBUG
 
-    if (strcmp(path, pattern) == 0) {
+    if (strstr(path, pattern)) {
 
 #ifdef DEBUG
         Log::log_message(LogLevel3, "found checkpoint");
@@ -84,10 +103,24 @@ void OptimizedPassthrough::check_and_assign_checkpoint_fd(const char* path, cons
 #endif // DEBUG
         {
             WriteLock lock(this->mutex);
-            this->checkpoint_file_fd_set.insert(fd);
-            this->checkpoint_name_map.insert({fd, path});
+
+#ifdef DEBUG
+            Log::log_message(LogLevel3, "checkpoint_file_fd_set size: [%d]", this->checkpoint_file_fd_set->size());
+#endif // DEBUG
+
+            auto ret = this->checkpoint_file_fd_set->insert(fd);
+
+#ifdef DEBUG
+            Log::log_message(LogLevel3, "checkpoint_file_fd_set size: [%d]", this->checkpoint_file_fd_set->size());
+#endif // DEBUG
+       // this->checkpoint_name_map.insert({fd, path});
         }
     }
+#ifdef DEBUG
+    else {
+        Log::log_message(LogLevel2, "did not find checkpoint");
+    }
+#endif // DEBUG
 }
 int OptimizedPassthrough::passthrough_open(const char* path, int flags) {
 
@@ -170,23 +203,30 @@ FILE* OptimizedPassthrough::passthrough_fopen64(const char* pathname, const char
 ssize_t OptimizedPassthrough::passthrough_write(int fd, const void* buf, size_t count) {
 
 #ifdef DEBUG
-    Log::log_message(LogLevel1, "passthrough write");
+    Log::log_message(LogLevel1, "passthrough write with count [%zu]", count);
 #endif // DEBUG
 
-    //check for writes to stdin/out/err
-    if (fd == 0 || fd == 1 || fd == 2){
+    // check for writes to stdin/out/err
+    if (fd == 0 || fd == 1 || fd == 2) {
         return ((libc_write_t)dlsym(RTLD_NEXT, "write"))(fd, buf, count);
     }
 
     ssize_t bytes_writen;
 
-    bool persisted = this->persist_checkpoint_data(fd, (void*)buf, count, &bytes_writen);
+    bool        fd_is_checkpoint;
+    const char* path = this->check_and_return_checkpoint_path(fd, &fd_is_checkpoint);
 
-    if (persisted) {
-        return bytes_writen;
+    if (fd_is_checkpoint) {
+        void* data = calloc(count, 1);
+
+        memcpy(data, buf, count);
+
+        bytes_writen = this->persist_checkpoint_data(path, data, count);
     } else {
-        return ((libc_write_t)dlsym(RTLD_NEXT, "write"))(fd, buf, count);
+        bytes_writen = ((libc_write_t)dlsym(RTLD_NEXT, "write"))(fd, buf, count);
     }
+
+    return bytes_writen;
 }
 
 ssize_t OptimizedPassthrough::passthrough_writev(int fd, const struct iovec* iov, int iovcnt) {
@@ -195,46 +235,50 @@ ssize_t OptimizedPassthrough::passthrough_writev(int fd, const struct iovec* iov
     Log::log_message(LogLevel1, "passthrough writev");
 #endif // DEBUG
 
-    //check for writes to stdin/out/err
-    if (fd == 0 || fd == 1 || fd == 2){
+    // check for writes to stdin/out/err
+    if (fd == 0 || fd == 1 || fd == 2) {
         return ((libc_writev_t)dlsym(RTLD_NEXT, "writev"))(fd, iov, iovcnt);
     }
 
-    // /*
-    uint64_t size = 0;
+    bool        fd_is_checkpoint;
+    const char* path = this->check_and_return_checkpoint_path(fd, &fd_is_checkpoint);
 
-    for (int i = 0; i < iovcnt; i++) {
-        size += iov[i].iov_len;
-    }
+    ssize_t bytes_writen = 0;
 
-    #ifdef DEBUG
+    if (fd_is_checkpoint) {
+
+        // /*
+        uint64_t size = 0;
+
+        for (int i = 0; i < iovcnt; i++) {
+            size += iov[i].iov_len;
+        }
+
+#ifdef DEBUG
         Log::log_message(LogLevel2, "Allocating buffer of size: [%d]", size);
-    #endif //DEBUG
+#endif // DEBUG
 
-    // buffer allocated on write operation will be released when rpc transfer is completed
-    char* checkpoint_data = (char*)calloc(sizeof(char), size);
+        // buffer allocated on write operation will be released when rpc transfer is completed
+        char* checkpoint_data = (char*)calloc(sizeof(char), size);
 
-    assert(checkpoint_data != NULL);
+        assert(checkpoint_data != NULL);
 
-    uint32_t offset = 0;
+        uint32_t offset = 0;
 
-    for (int i = 0; i < iovcnt; i++) {
-        memcpy(checkpoint_data + offset, iov[i].iov_base, iov[i].iov_len);
-        offset += iov[i].iov_len;
-    }
+        for (int i = 0; i < iovcnt; i++) {
+            memcpy(checkpoint_data + offset, iov[i].iov_base, iov[i].iov_len);
+            offset += iov[i].iov_len;
+        }
 
-    ssize_t bytes_writen;
+        bytes_writen = this->persist_checkpoint_data(path, checkpoint_data, size);
+        // bytes_writen = ((libc_writev_t)dlsym(RTLD_NEXT, "writev"))(fd, iov, iovcnt);
 
-    // bool persisted = this->persist_checkpoint_data(fd, checkpoint_data, size, &bytes_writen);
-    bool persisted = false;
-
-    if (persisted) {
-        return bytes_writen;
+        // free(checkpoint_data);
     } else {
-        return ((libc_writev_t)dlsym(RTLD_NEXT, "writev"))(fd, iov, iovcnt);
+        bytes_writen = ((libc_writev_t)dlsym(RTLD_NEXT, "writev"))(fd, iov, iovcnt);
     }
-    //*/
-        return ((libc_writev_t)dlsym(RTLD_NEXT, "writev"))(fd, iov, iovcnt);
+
+    return bytes_writen;
 }
 
 int OptimizedPassthrough::passthrough_close(int fd) {

@@ -1,7 +1,7 @@
 #ifndef PERSISTANCE_MANAGER_H
 #define PERSISTANCE_MANAGER_H
 
-#include "persistance_stratagies/persistance_stratagies.h"
+#include "persistance_strategy/persistance_strategy.h"
 #include "src/mercury/mercury_engine.h"
 #include "src/mercury/persistance_RPC.h"
 #include "src/worker/worker.h"

@@ -4,8 +4,6 @@
 #include <netinet/in.h>
 #include <sys/types.h>
 
-#define SERVER_PORT 2000
-
 #include "persist_on_next_neighbour.h"
 #include "src/logging/logger.h"
 #include "src/worker/worker.h"

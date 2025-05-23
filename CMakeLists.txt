@@ -32,8 +32,10 @@ add_library(${CMAKE_PROJECT_NAME} SHARED
     src/logging/logger.cpp
     src/persistance_manager/persistance_manager.cpp
     src/worker/worker.cpp
-    src/persistance_manager/persistance_stratagies/persist_on_all_neighbours/persist_on_all_neighbours.cpp
-    src/persistance_manager/persistance_stratagies/persistance_stratagies.cpp
+    src/persistance_manager/persistance_strategy/persistance_strategy.cpp
+    src/persistance_manager/persistance_strategy/persistance_strategies/persist_on_all_neighbours.cpp
+    src/persistance_manager/persistance_strategy/persistance_strategies/persist_on_next_neighbour.cpp
+    src/persistance_manager/persistance_strategy/persistance_strategies/persist_on_self.cpp
     src/mercury/mercury_engine.cpp
     src/mercury/mercury_state.cpp
     src/storage_hierarchy/storage_hierarchy.cpp

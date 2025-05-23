@@ -18,14 +18,7 @@
 
 #include "src/interface/passthrough/passthrough_handler_strategies/simple_passthrough.h"
 
-int mercury_started = 0;
-
-// PassthroughStrategy passthrough;
-// OptimizedPassthrough passthrough;
-
 // PassthroughStrategy* passthrough = new SimplePassthrough();
-// SimplePassthrough* passthrough = new SimplePassthrough;
-// SimplePassthrough passthrough;
 
 PassthroughStrategy* passthrough = new OptimizedPassthrough();
 
@@ -111,7 +104,7 @@ FILE* fopen64(const char* pathname, const char* mode) {
 
 ssize_t write(int fd, const void* buf, size_t count) {
 #ifdef DEBUG
-    Log::log_message(LogLevel1, "write called");
+    Log::log_message(LogLevel1, "write called with count: [%zu]", count);
 #endif //DEBUG
     if (!passthrough)
         return ((libc_write_t)dlsym(RTLD_NEXT, "write"))(fd, buf, count);

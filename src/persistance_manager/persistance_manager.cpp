@@ -24,13 +24,13 @@ PersistanceManager::PersistanceManager() {
     this->initialize_workers();
 
     char* self_worker_ip  = this->workers[this->self_worker_index].worker_ip_address;
-    this->mercury_engine  = new Mercury_Engine(self_worker_ip, HG_TRUE);
-    this->persistance_RPC = new PersistanceRPC(this->mercury_engine);
+    // this->mercury_engine  = new Mercury_Engine(self_worker_ip, HG_TRUE);
+    // this->persistance_RPC = new PersistanceRPC(this->mercury_engine);
 }
 
 PersistanceManager::~PersistanceManager() {
-    delete this->mercury_engine;
-    delete this->persistance_RPC;
+    // delete this->mercury_engine;
+    // delete this->persistance_RPC;
 }
 
 ssize_t PersistanceManager::persist(const char* path, void* data, uint64_t size) {
@@ -60,6 +60,12 @@ void PersistanceManager::setPersistanceStrategy(std::unique_ptr<PersistanceStrat
 
 void PersistanceManager::initialize_workers() {
 
+#ifdef DEBUG
+    Log::log_message(LogLevel2, "Current state of Env Vars:");
+    Log::log_message(LogLevel3, "WRKS_ADDRS:%s", getenv("WRKS_ADDRS"));
+    Log::log_message(LogLevel3, "TASK_ID:%s", getenv("TASK_ID"));
+#endif // DEBUG
+
     const char* separator = " ";
 
     assert(getenv("WRKS_ADDRS"));
@@ -77,11 +83,11 @@ void PersistanceManager::initialize_workers() {
 
     this->self_worker_index = atoi(std::getenv("TASK_ID"));
 
+    setenv("WRKS_ADDRS", workers, true);
+
     // for(char* worker_ip = strtok(workers, ","); worker_ip != NULL; worker_ip = strtok(NULL, ",")){
     //     this->workers.push_back(Worker(std::string(worker_ip)));
     // }
-
-    // TODO check ip_address against pattern
 
 #ifdef DEBUG
 

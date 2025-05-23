@@ -22,7 +22,7 @@ public:
     PersistanceRPC(Mercury_Engine* mercury_engine);
     ~PersistanceRPC();
 
-    ssize_t run_my_rpc(const char* svr_addr_str, const char* file_path, void* data, uint64_t size);
+    ssize_t run_persistance_RPC(const char* svr_addr_str, const char* file_path, void* data, uint64_t size);
     
 private:
 

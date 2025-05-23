@@ -11,6 +11,7 @@ class MercuryState {
   public:
     MercuryState(void* buffer, hg_bulk_t& bulk_handle);
     MercuryState(hg_handle_t& handle, void* buffer, uint64_t& size, hg_const_string_t path);
+    MercuryState(void* buffer, uint64_t& size, hg_const_string_t path);
     ~MercuryState();
 
     void*             buffer;
