@@ -40,6 +40,7 @@ add_library(${CMAKE_PROJECT_NAME} SHARED
     src/mercury/mercury_state.cpp
     src/storage_hierarchy/storage_hierarchy.cpp
     src/mercury/persistance_RPC.cpp
+    src/checkpoint_info/checkpoint_info.cpp
 )
 
 find_package(

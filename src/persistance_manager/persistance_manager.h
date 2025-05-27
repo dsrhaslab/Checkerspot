@@ -2,6 +2,7 @@
 #define PERSISTANCE_MANAGER_H
 
 #include "persistance_strategy/persistance_strategy.h"
+#include "src/checkpoint_info/checkpoint_info.h"
 #include "src/mercury/mercury_engine.h"
 #include "src/mercury/persistance_RPC.h"
 #include "src/worker/worker.h"
@@ -18,7 +19,7 @@ class PersistanceManager {
     ~PersistanceManager();
 
     void    initialize_workers();
-    ssize_t persist(const char* path, void* data, uint64_t size);
+    ssize_t persist(CheckpointInfo* checkpoint_info, void* data, uint64_t size);
     void    setPersistanceStrategy(std::unique_ptr<PersistanceStrategy>&& persistanceStrategy);
 
   private:

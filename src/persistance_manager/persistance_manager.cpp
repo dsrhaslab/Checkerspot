@@ -14,6 +14,7 @@
 #include <unistd.h>
 
 #include "persistance_manager.h"
+#include "src/checkpoint_info/checkpoint_info.h"
 #include "src/logging/logger.h"
 #include "src/mercury/mercury_engine.h"
 
@@ -33,7 +34,7 @@ PersistanceManager::~PersistanceManager() {
     // delete this->persistance_RPC;
 }
 
-ssize_t PersistanceManager::persist(const char* path, void* data, uint64_t size) {
+ssize_t PersistanceManager::persist(CheckpointInfo* checkpoint_info, void* data, uint64_t size) {
 #ifdef DEBUG
     Log::log_message(LogLevel1, "persist");
 #endif // DEBUG
@@ -44,7 +45,7 @@ ssize_t PersistanceManager::persist(const char* path, void* data, uint64_t size)
         this->persistance_RPC,
         this->workers,
         this->self_worker_index,
-        path,
+        checkpoint_info,
         data,
         size);
 }

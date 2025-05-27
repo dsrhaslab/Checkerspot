@@ -1,4 +1,6 @@
+#include "src/checkpoint_info/checkpoint_info.h"
 #include "src/interface/passthrough/passthrough_handler_strategy.h"
+
 #include <cstdio>
 #include <fcntl.h>
 #include <map>
@@ -37,13 +39,13 @@ class OptimizedPassthrough : public PassthroughStrategy {
     std::shared_mutex mutex;
 
   private:
-    char*                       pattern;
-    std::set<int>*              checkpoint_file_fd_set;
-    std::map<int, const char*>* checkpoint_name_map;
+    char*                          pattern;
+    std::set<int>*                 checkpoint_file_fd_set;
+    std::map<int, CheckpointInfo*>* checkpoint_info_map;
 
-    const char* check_and_return_checkpoint_path(int fd, bool* fd_is_checkpoint);
-    void        check_and_assign_checkpoint_fd(const char* path, const char* pattern, int fd);
-    int         close_fd(int fd);
-    ssize_t     persist_checkpoint_data(const char* path, void* data, size_t size);
+    CheckpointInfo* check_and_return_checkpoint_info(int fd);
+    void           check_and_assign_checkpoint_fd(CheckpointInfo* checkpoint_info, int fd);
+    int            close_fd(int fd);
+    ssize_t        persist_checkpoint_data(CheckpointInfo* checkpoint_info, void* data, size_t size);
 };
 #endif // __OPTIMIZED_PASSTHROUGH__

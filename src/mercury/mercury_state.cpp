@@ -11,6 +11,10 @@ MercuryState::MercuryState(void* buffer, hg_bulk_t& bulk_handle) {
     this->bulk_handle = bulk_handle;
 }
 
+MercuryState::MercuryState(hg_const_string_t path){
+    this->path = path;
+}
+
 MercuryState::MercuryState(hg_handle_t& handle, void* buffer, uint64_t& size, hg_const_string_t path) {
     this->buffer = buffer;
     this->size   = size;
