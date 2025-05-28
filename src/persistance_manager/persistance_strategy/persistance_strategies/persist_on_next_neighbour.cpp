@@ -42,7 +42,7 @@ ssize_t PersistOnNextNeighbour::persist(
 #endif // DEBUG
 
 #ifdef DEBUG
-    Log::log_message(LogLevel2, "sending data to worker with ip: %s", next_worker_index);
+    Log::log_message(LogLevel2, "sending data to worker with ip: %s", worker_vector[next_worker_index].worker_ip_address);
 #endif // DEBUG
 
     return persistance_RPC->run_persistance_RPC(

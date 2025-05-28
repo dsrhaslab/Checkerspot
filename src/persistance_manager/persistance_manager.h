@@ -30,7 +30,7 @@ class PersistanceManager {
     std::unique_ptr<PersistanceStrategy> persistanceStrategy;
     Mercury_Engine*                      mercury_engine = nullptr;
     PersistanceRPC*                      persistance_RPC;
-    CloseFDOnTargetRPC*                 close_checkpoint_fd_RPC;
+    CloseFDOnTargetRPC*                  close_checkpoint_fd_RPC;
 };
 
 #endif // PERSISTANCE_MANAGER_H

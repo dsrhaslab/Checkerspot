@@ -42,6 +42,10 @@ ssize_t PersistanceRPC::run_persistance_RPC(
     hg_const_string_t mode,
     int32_t           optype) {
 
+#ifdef DEBUG
+    Log::log_message(LogLevel1, "run_persistance_RPC called");
+#endif // DEBUG
+
     persistance_rpc_in_t  in;
     const struct hg_info* hgi;
     hg_return_t           ret;
@@ -66,13 +70,13 @@ ssize_t PersistanceRPC::run_persistance_RPC(
     /* Send rpc. Note that we are also transmitting the bulk handle in the
      * input struct.  It was set above.
      */
-    in.file_path = file_path;
-    in.size      = size;
+    in.file_path   = file_path;
+    in.size        = size;
     in.original_fd = original_fd;
-    in.node_id = node_id;
-    in.flags = flags;
-    in.mode = mode;
-    in.optype = optype;
+    in.node_id     = node_id;
+    in.flags       = flags;
+    in.mode        = mode;
+    in.optype      = optype;
 
 #ifdef DEBUG
     Log::log_message(LogLevel2, "forwarding rpc");

@@ -25,13 +25,13 @@ PersistanceManager::PersistanceManager() {
     this->initialize_workers();
 
     char* self_worker_ip = this->workers[this->self_worker_index].worker_ip_address;
-    // this->mercury_engine  = new Mercury_Engine(self_worker_ip, HG_TRUE);
-    // this->persistance_RPC = new PersistanceRPC(this->mercury_engine);
+    this->mercury_engine  = new Mercury_Engine(self_worker_ip, HG_TRUE);
+    this->persistance_RPC = new PersistanceRPC(this->mercury_engine);
 }
 
 PersistanceManager::~PersistanceManager() {
-    // delete this->mercury_engine;
-    // delete this->persistance_RPC;
+    delete this->mercury_engine;
+    delete this->persistance_RPC;
 }
 
 int PersistanceManager::close_checkpoint_fd(int original_fd) {
