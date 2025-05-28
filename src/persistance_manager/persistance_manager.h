@@ -3,6 +3,7 @@
 
 #include "persistance_strategy/persistance_strategy.h"
 #include "src/checkpoint_info/checkpoint_info.h"
+#include "src/mercury/close_fd_on_target_RPC.h"
 #include "src/mercury/mercury_engine.h"
 #include "src/mercury/persistance_RPC.h"
 #include "src/worker/worker.h"
@@ -19,8 +20,9 @@ class PersistanceManager {
     ~PersistanceManager();
 
     void    initialize_workers();
-    ssize_t persist(CheckpointInfo* checkpoint_info, void* data, uint64_t size);
+    ssize_t persist(CheckpointInfo* checkpoint_info, void* data, uint64_t size, int original_fd);
     void    setPersistanceStrategy(std::unique_ptr<PersistanceStrategy>&& persistanceStrategy);
+    int     close_checkpoint_fd(int original_fd);
 
   private:
     std::vector<Worker>                  workers;
@@ -28,6 +30,7 @@ class PersistanceManager {
     std::unique_ptr<PersistanceStrategy> persistanceStrategy;
     Mercury_Engine*                      mercury_engine = nullptr;
     PersistanceRPC*                      persistance_RPC;
+    CloseFDOnTargetRPC*                 close_checkpoint_fd_RPC;
 };
 
 #endif // PERSISTANCE_MANAGER_H

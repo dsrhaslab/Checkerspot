@@ -24,7 +24,7 @@ PersistanceManager::PersistanceManager() {
 #endif // DEBUG
     this->initialize_workers();
 
-    char* self_worker_ip  = this->workers[this->self_worker_index].worker_ip_address;
+    char* self_worker_ip = this->workers[this->self_worker_index].worker_ip_address;
     // this->mercury_engine  = new Mercury_Engine(self_worker_ip, HG_TRUE);
     // this->persistance_RPC = new PersistanceRPC(this->mercury_engine);
 }
@@ -34,7 +34,26 @@ PersistanceManager::~PersistanceManager() {
     // delete this->persistance_RPC;
 }
 
-ssize_t PersistanceManager::persist(CheckpointInfo* checkpoint_info, void* data, uint64_t size) {
+int PersistanceManager::close_checkpoint_fd(int original_fd) {
+#ifdef DEBUG
+    Log::log_message(LogLevel1, "close close_checkpoint_fd");
+#endif // DEBUG
+
+    assert(this->persistanceStrategy);
+
+    return this->persistanceStrategy->close_checkpoint_fd(
+        this->close_checkpoint_fd_RPC,
+        this->workers,
+        this->self_worker_index,
+        original_fd,
+        this->self_worker_index);
+}
+
+ssize_t PersistanceManager::persist(
+    CheckpointInfo* checkpoint_info,
+    void*           data,
+    uint64_t        size,
+    int             original_fd) {
 #ifdef DEBUG
     Log::log_message(LogLevel1, "persist");
 #endif // DEBUG
@@ -47,7 +66,9 @@ ssize_t PersistanceManager::persist(CheckpointInfo* checkpoint_info, void* data,
         this->self_worker_index,
         checkpoint_info,
         data,
-        size);
+        size,
+        original_fd,
+        this->self_worker_index);
 }
 
 void PersistanceManager::setPersistanceStrategy(std::unique_ptr<PersistanceStrategy>&& persistanceStrategy) {

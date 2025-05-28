@@ -1,4 +1,5 @@
 #include "src/checkpoint_info/checkpoint_info.h"
+#include "src/persistance_manager/persistance_strategy/persistance_strategies/persist_on_next_neighbour.h"
 #include "src/persistance_manager/persistance_strategy/persistance_strategies/persist_on_self.h"
 #include <cassert>
 #include <cstdint>
@@ -35,13 +36,28 @@ OptimizedPassthrough::~OptimizedPassthrough() {}
 
 int OptimizedPassthrough::close_fd(int fd) {
 
-    WriteLock lock(this->mutex);
+    int number_of_removed_elements;
 
-    int number_of_removed_elements = this->checkpoint_file_fd_set->erase(fd);
+    const char* path;
+
+    {
+        WriteLock lock(this->mutex);
+
+        number_of_removed_elements = this->checkpoint_file_fd_set->erase(fd);
+
+        if (number_of_removed_elements > 0) {
+
+            CheckpointInfo* checkpoint_info = this->checkpoint_info_map->find(fd)->second;
+            path = checkpoint_info->path;
+
+            delete checkpoint_info;
+
+            this->checkpoint_info_map->erase(fd);
+        }
+    }
 
     if(number_of_removed_elements > 0){
-        delete this->checkpoint_info_map->find(fd)->second;
-        this->checkpoint_info_map->erase(fd);
+        this->persistance_manager->close_checkpoint_fd(fd);
     }
 
     return number_of_removed_elements;
@@ -72,7 +88,12 @@ CheckpointInfo* OptimizedPassthrough::check_and_return_checkpoint_info(int fd) {
     return NULL;
 }
 
-ssize_t OptimizedPassthrough::persist_checkpoint_data(CheckpointInfo* checkpoint_info, void* data, size_t size) {
+ssize_t OptimizedPassthrough::persist_checkpoint_data(
+    CheckpointInfo* checkpoint_info,
+    void* data,
+    size_t size,
+    int original_fd
+) {
 
 #ifdef DEBUG
     Log::log_message(LogLevel1, "Persistance request with size: [%d] from pid [%d]", size, getpid());
@@ -84,14 +105,15 @@ ssize_t OptimizedPassthrough::persist_checkpoint_data(CheckpointInfo* checkpoint
 
     if (!mercury_has_started) {
         this->persistance_manager = new PersistanceManager();
-        this->persistance_manager->setPersistanceStrategy(std::make_unique<PersistOnSelf>());
+        this->persistance_manager->setPersistanceStrategy(std::make_unique<PersistOnNextNeighbour>());
         mercury_has_started = 1;
     }
 
     return this->PassthroughStrategy::persistance_manager->persist(
         checkpoint_info,
         data,
-        size);
+        size,
+        original_fd);
 }
 
 void OptimizedPassthrough::check_and_assign_checkpoint_fd(CheckpointInfo* checkpoint_info, int fd) {
@@ -222,7 +244,7 @@ ssize_t OptimizedPassthrough::passthrough_write(int fd, const void* buf, size_t 
 
         memcpy(data, buf, count);
 
-        bytes_writen = this->persist_checkpoint_data(checkpoint_info, data, count);
+        bytes_writen = this->persist_checkpoint_data(checkpoint_info, data, count, fd);
         bytes_writen = ((libc_write_t)dlsym(RTLD_NEXT, "write"))(fd, buf, count);
     } else {
         bytes_writen = ((libc_write_t)dlsym(RTLD_NEXT, "write"))(fd, buf, count);
@@ -271,7 +293,7 @@ ssize_t OptimizedPassthrough::passthrough_writev(int fd, const struct iovec* iov
             offset += iov[i].iov_len;
         }
 
-        bytes_writen = this->persist_checkpoint_data(checkpoint_info, checkpoint_data, size);
+        bytes_writen = this->persist_checkpoint_data(checkpoint_info, checkpoint_data, size, fd);
         // bytes_writen = ((libc_writev_t)dlsym(RTLD_NEXT, "writev"))(fd, iov, iovcnt);
         bytes_writen = ((libc_write_t)dlsym(RTLD_NEXT, "write"))(fd, checkpoint_data, size);
 

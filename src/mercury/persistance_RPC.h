@@ -3,7 +3,6 @@
 
 #include "src/mercury/mercury_engine.h"
 
-#include <mercury_core_types.h>
 #include <cstdint>
 #include <cstdlib>
 #include <mercury.h>
@@ -14,19 +13,28 @@
 #include <mercury_types.h>
 #include <sys/types.h>
 
-MERCURY_GEN_PROC(my_rpc_out_t, ((int32_t)(bytes_writen)))
-MERCURY_GEN_PROC(my_rpc_in_t, ((uint64_t)(size))((hg_const_string_t)(file_path))((hg_bulk_t)(bulk_handle)))
+MERCURY_GEN_PROC(persistance_rpc_out_t, ((int32_t)(bytes_writen)))
+MERCURY_GEN_PROC(persistance_rpc_in_t,
+                 ((uint64_t)(size))((hg_const_string_t)(file_path))((int32_t)(original_fd))((int32_t)(node_id))((int32_t)(flags))((hg_const_string_t)(mode))((int32_t)(optype))((hg_bulk_t)(bulk_handle)))
 
-class PersistanceRPC{
-public:
+class PersistanceRPC {
+  public:
     PersistanceRPC(Mercury_Engine* mercury_engine);
     ~PersistanceRPC();
 
-    ssize_t run_persistance_RPC(const char* svr_addr_str, const char* file_path, void* data, uint64_t size);
-    
-private:
+    ssize_t run_persistance_RPC(
+        const char*       server_address_string,
+        const char*       file_path,
+        void*             data,
+        hg_size_t         size,
+        int32_t           original_fd,
+        int32_t           node_id,
+        int32_t           flags,
+        hg_const_string_t mode,
+        int32_t           optype);
 
-    hg_id_t hg_id;
+  private:
+    hg_id_t         hg_id;
     Mercury_Engine* mercury_engine;
 
     // function triggered on remote when calling rpc
@@ -35,11 +43,6 @@ private:
     static hg_return_t persistance_request_completed_callback(const struct hg_cb_info* info);
     // callback triggered upon bompletion of bulk transfer
     static hg_return_t bulk_transfer_completed_callback(const struct hg_cb_info* info);
-
 };
 
 #endif //__PERSISTANCE_RPC_H__
-
-
-
-

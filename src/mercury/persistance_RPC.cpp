@@ -18,7 +18,12 @@ PersistanceRPC::PersistanceRPC(Mercury_Engine* mercury_engine) {
 
     this->mercury_engine = mercury_engine;
 
-    this->hg_id = MERCURY_REGISTER(mercury_engine->hg_class, "persistance_rpc", my_rpc_in_t, my_rpc_out_t, PersistanceRPC::persistance_RPC);
+    this->hg_id = MERCURY_REGISTER(
+        mercury_engine->hg_class,
+        "persistance_rpc",
+        persistance_rpc_in_t,
+        persistance_rpc_out_t,
+        PersistanceRPC::persistance_RPC);
 }
 
 PersistanceRPC::~PersistanceRPC() {
@@ -26,9 +31,18 @@ PersistanceRPC::~PersistanceRPC() {
     HG_Deregister(this->mercury_engine->hg_class, this->hg_id);
 }
 
-ssize_t PersistanceRPC::run_persistance_RPC(const char* server_address_string, const char* file_path, void* data, hg_size_t size) {
+ssize_t PersistanceRPC::run_persistance_RPC(
+    const char*       server_address_string,
+    const char*       file_path,
+    void*             data,
+    hg_size_t         size,
+    int32_t           original_fd,
+    int32_t           node_id,
+    int32_t           flags,
+    hg_const_string_t mode,
+    int32_t           optype) {
 
-    my_rpc_in_t           in;
+    persistance_rpc_in_t  in;
     const struct hg_info* hgi;
     hg_return_t           ret;
 
@@ -54,6 +68,11 @@ ssize_t PersistanceRPC::run_persistance_RPC(const char* server_address_string, c
      */
     in.file_path = file_path;
     in.size      = size;
+    in.original_fd = original_fd;
+    in.node_id = node_id;
+    in.flags = flags;
+    in.mode = mode;
+    in.optype = optype;
 
 #ifdef DEBUG
     Log::log_message(LogLevel2, "forwarding rpc");
@@ -74,9 +93,9 @@ ssize_t PersistanceRPC::run_persistance_RPC(const char* server_address_string, c
 
 hg_return_t PersistanceRPC::persistance_RPC(hg_handle_t handle) {
 
-    hg_return_t ret;
-    my_rpc_in_t in;
-    hg_bulk_t   bulk_handle;
+    hg_return_t          ret;
+    persistance_rpc_in_t in;
+    hg_bulk_t            bulk_handle;
 
     /* decode input */
     ret = HG_Get_input(handle, &in);
@@ -102,7 +121,16 @@ hg_return_t PersistanceRPC::persistance_RPC(hg_handle_t handle) {
         &bulk_handle);
     assert(ret == 0);
 
-    MercuryState* mercury_state = new MercuryState(handle, buffer, in.size, in.file_path);
+    MercuryState* mercury_state = new MercuryState(
+        handle,
+        buffer,
+        in.size,
+        in.file_path,
+        in.original_fd,
+        in.node_id,
+        in.flags,
+        in.mode,
+        in.optype);
 
     /* initiate bulk transfer from client to server */
     ret = HG_Bulk_transfer(
@@ -126,8 +154,9 @@ hg_return_t PersistanceRPC::persistance_RPC(hg_handle_t handle) {
 
 /* callback triggered upon receipt of rpc response */
 hg_return_t PersistanceRPC::persistance_request_completed_callback(const struct hg_cb_info* info) {
-    my_rpc_out_t out;
-    hg_return_t  ret;
+
+    persistance_rpc_out_t out;
+    hg_return_t           ret;
 
     MercuryState* mercury_state = (MercuryState*)info->arg;
 
@@ -161,12 +190,12 @@ hg_return_t PersistanceRPC::bulk_transfer_completed_callback(const struct hg_cb_
     MercuryState* mercury_state = (MercuryState*)info->arg;
 
 #ifdef DEBUG
-    Log::log_message(LogLevel1, "received bulk transfer with data: %s", mercury_state->buffer);
+    Log::log_message(LogLevel1, "received bulk transfer with size: %s", mercury_state->size);
 #endif // DEBUG
 
-    ssize_t bytes_writen = StorageHierarchy::store(mercury_state);
+    ssize_t bytes_writen = StorageHierarchy::getInstance().store(mercury_state);
 
-    my_rpc_out_t out;
+    persistance_rpc_out_t out;
 
     out.bytes_writen = bytes_writen;
 

@@ -10,6 +10,6 @@ PassthroughStrategy::PassthroughStrategy() {
     Log::log_message(LogLevel1, "PassthroughStrategy Constructor");
 #endif // DEBUG
 
-    this->persistance_manager = new PersistanceManager();
-    this->persistance_manager->setPersistanceStrategy(std::make_unique<PersistOnSelf>());
+    // this->persistance_manager = new PersistanceManager();
+    // this->persistance_manager->setPersistanceStrategy(std::make_unique<PersistOnSelf>());
 }

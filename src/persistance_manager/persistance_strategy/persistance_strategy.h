@@ -8,6 +8,7 @@
 #include <vector>
 
 #include "src/checkpoint_info/checkpoint_info.h"
+#include "src/mercury/close_fd_on_target_RPC.h"
 #include "src/mercury/persistance_RPC.h"
 #include "src/worker/worker.h"
 
@@ -17,21 +18,23 @@ class PersistanceStrategy {
 
   public:
     virtual ~PersistanceStrategy() = default;
-    virtual int close_checkpoint_fd(const char* path); //TODO add stuff for the rpc call
+
+    virtual int close_checkpoint_fd(
+        CloseFDOnTargetRPC* close_fd_on_target_RPC,
+        std::vector<Worker>& worker_vector,
+        uint                 self_worker_index,
+        int                 original_fd,
+        int                 node_id) = 0; // TODO add stuff for the rpc call
+
     virtual ssize_t persist(
         PersistanceRPC*      persistance_RPC,
         std::vector<Worker>& worker_vector,
         uint                 self_worker_index,
         CheckpointInfo*      checkpoint_info,
         void*                data,
-        uint64_t             size) = 0;
-
-    virtual ssize_t send_data(
-        PersistanceRPC* persistance_RPC,
-        Worker&         destination_worker,
-        const char*     file_path,
-        void*           data,
-        uint64_t        size);
+        uint64_t             size,
+        int                  original_fd,
+        int                  node_id) = 0;
 };
 
 #endif // !PERSISTANCE_STRATEGY_H

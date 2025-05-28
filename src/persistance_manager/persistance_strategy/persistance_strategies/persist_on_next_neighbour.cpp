@@ -6,15 +6,34 @@
 
 #include "persist_on_next_neighbour.h"
 #include "src/logging/logger.h"
+#include "src/mercury/close_fd_on_target_RPC.h"
 #include "src/worker/worker.h"
+
+int PersistOnNextNeighbour::close_checkpoint_fd(
+    CloseFDOnTargetRPC*  close_fd_on_target_RPC,
+    std::vector<Worker>& worker_vector,
+    uint                 self_worker_index,
+    int                  original_fd,
+    int                  node_id) {
+
+    int next_worker_index = (self_worker_index + 1) % worker_vector.size();
+
+    close_fd_on_target_RPC->run_close_checkpoint_on_target_RPC(
+        worker_vector[next_worker_index].worker_ip_address,
+        original_fd,
+        node_id
+    );
+}
 
 ssize_t PersistOnNextNeighbour::persist(
     PersistanceRPC*      persistance_RPC,
     std::vector<Worker>& worker_vector,
     uint                 self_worker_index,
-    CheckpointInfo*       checkpoint_info,
+    CheckpointInfo*      checkpoint_info,
     void*                data,
-    uint64_t             size) {
+    uint64_t             size,
+    int                  original_fd,
+    int                  node_id) {
 
     int next_worker_index = (self_worker_index + 1) % worker_vector.size();
 
@@ -26,12 +45,14 @@ ssize_t PersistOnNextNeighbour::persist(
     Log::log_message(LogLevel2, "sending data to worker with ip: %s", next_worker_index);
 #endif // DEBUG
 
-    ssize_t ret = this->PersistanceStrategy::send_data(
-        persistance_RPC,
-        worker_vector[next_worker_index],
+    return persistance_RPC->run_persistance_RPC(
+        worker_vector[next_worker_index].worker_ip_address,
         checkpoint_info->path,
         data,
-        size);
-
-    return ret;
+        size,
+        original_fd,
+        node_id,
+        checkpoint_info->flags,
+        checkpoint_info->mode,
+        checkpoint_info->operation);
 }
