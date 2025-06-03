@@ -36,6 +36,10 @@ OptimizedPassthrough::~OptimizedPassthrough() {}
 
 int OptimizedPassthrough::close_fd(int fd) {
 
+#ifdef DEBUG
+    Log::log_message(LogLevel2, "close_fd called");
+#endif // DEBUG
+
     int number_of_removed_elements;
 
     const char* path;
@@ -45,18 +49,25 @@ int OptimizedPassthrough::close_fd(int fd) {
 
         number_of_removed_elements = this->checkpoint_file_fd_set->erase(fd);
 
+#ifdef DEBUG
+        Log::log_message(LogLevel3, "erased %d elements from checkpoint_file_fd_set", number_of_removed_elements);
+#endif // DEBUG
+
         if (number_of_removed_elements > 0) {
 
+#ifdef DEBUG
+            Log::log_message(LogLevel3, "removed more than zero elements");
+#endif // DEBUG
+
             CheckpointInfo* checkpoint_info = this->checkpoint_info_map->find(fd)->second;
-            path = checkpoint_info->path;
+            path                            = checkpoint_info->path;
 
             delete checkpoint_info;
-
             this->checkpoint_info_map->erase(fd);
         }
     }
 
-    if(number_of_removed_elements > 0){
+    if (number_of_removed_elements > 0) {
         this->persistance_manager->close_checkpoint_fd(fd);
     }
 
@@ -90,10 +101,9 @@ CheckpointInfo* OptimizedPassthrough::check_and_return_checkpoint_info(int fd) {
 
 ssize_t OptimizedPassthrough::persist_checkpoint_data(
     CheckpointInfo* checkpoint_info,
-    void* data,
-    size_t size,
-    int original_fd
-) {
+    void*           data,
+    size_t          size,
+    int             original_fd) {
 
 #ifdef DEBUG
     Log::log_message(LogLevel1, "Persistance request with size: [%d] from pid [%d]", size, getpid());
@@ -102,12 +112,6 @@ ssize_t OptimizedPassthrough::persist_checkpoint_data(
 #ifdef DEBUG
     Log::log_message(LogLevel1, "State of mercury_has_started: [%d]", mercury_has_started);
 #endif // DEBUG
-
-    if (!mercury_has_started) {
-        this->persistance_manager = new PersistanceManager();
-        this->persistance_manager->setPersistanceStrategy(std::make_unique<PersistOnNextNeighbour>());
-        mercury_has_started = 1;
-    }
 
     return this->PassthroughStrategy::persistance_manager->persist(
         checkpoint_info,

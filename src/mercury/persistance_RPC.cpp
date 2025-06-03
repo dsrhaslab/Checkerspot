@@ -106,7 +106,7 @@ hg_return_t PersistanceRPC::persistance_RPC(hg_handle_t handle) {
     assert(ret == HG_SUCCESS);
 
 #ifdef DEBUG
-    Log::log_message(LogLevel1, "Got RPC request with file path: %s and size %lu\n", in.file_path, in.size);
+    Log::log_message(LogLevel2, "Got RPC request with file path: %s and size %lu\n", in.file_path, in.size);
 #endif // DEBUG
 
     const struct hg_info* hgi;
@@ -124,6 +124,10 @@ hg_return_t PersistanceRPC::persistance_RPC(hg_handle_t handle) {
         HG_BULK_WRITE_ONLY,
         &bulk_handle);
     assert(ret == 0);
+
+#ifdef DEBUG
+    Log::log_message(LogLevel3, "created bulk_handle");
+#endif // DEBUG
 
     MercuryState* mercury_state = new MercuryState(
         handle,
@@ -149,6 +153,10 @@ hg_return_t PersistanceRPC::persistance_RPC(hg_handle_t handle) {
         0,
         in.size,
         HG_OP_ID_IGNORE);
+
+    #ifdef DEBUG
+        Log::log_message(LogLevel3, "bulk transfer issued");
+    #endif //DEBUG
 
     assert(ret == 0);
     (void)ret;
@@ -191,10 +199,14 @@ hg_return_t PersistanceRPC::persistance_request_completed_callback(const struct 
 /* callback triggered upon completion of bulk transfer */
 hg_return_t PersistanceRPC::bulk_transfer_completed_callback(const struct hg_cb_info* info) {
 
+    #ifdef DEBUG
+        Log::log_message(LogLevel1, "getting state");
+    #endif //DEBUG
+
     MercuryState* mercury_state = (MercuryState*)info->arg;
 
 #ifdef DEBUG
-    Log::log_message(LogLevel1, "received bulk transfer with size: %s", mercury_state->size);
+    Log::log_message(LogLevel1, "received bulk transfer with size: %d", mercury_state->size);
 #endif // DEBUG
 
     ssize_t bytes_writen = StorageHierarchy::getInstance().store(mercury_state);

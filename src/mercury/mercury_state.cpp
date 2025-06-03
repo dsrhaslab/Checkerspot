@@ -23,10 +23,10 @@ MercuryState::MercuryState(
     int32_t           optype) {
 
 
+    this->handle = handle;
     this->buffer = buffer;
     this->size   = size;
     this->path   = path;
-    this->handle = handle;
     this->original_fd = original_fd;
     this->node_id = node_id;
     this->flags = flags;
@@ -43,11 +43,4 @@ MercuryState::MercuryState(void* buffer, uint64_t& size, hg_const_string_t path)
 MercuryState::~MercuryState() {
     HG_Bulk_free(this->bulk_handle);
     free(this->buffer);
-}
-
-void MercuryState::create_hg_handler(
-    const char*  server_address_string,
-    hg_id_t      hg_id,
-    hg_addr_t*   server_address,
-    hg_handle_t* handle) {
 }

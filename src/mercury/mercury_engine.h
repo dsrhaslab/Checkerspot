@@ -1,7 +1,6 @@
 #ifndef __MERCURY_ENGINE_H
 #define __MERCURY_ENGINE_H
 
-#include <cstdint>
 #include <cstdlib>
 #include <mercury.h>
 #include <mercury_config.h>

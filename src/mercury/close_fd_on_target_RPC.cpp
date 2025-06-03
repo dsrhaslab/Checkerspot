@@ -8,11 +8,6 @@
 #include <mercury_types.h>
 #include <pthread.h>
 
-static pthread_cond_t  done_cond  = PTHREAD_COND_INITIALIZER;
-static pthread_mutex_t done_mutex = PTHREAD_MUTEX_INITIALIZER;
-
-static int return_value = -1;
-
 CloseFDOnTargetRPC::CloseFDOnTargetRPC(Mercury_Engine* mercury_engine) {
 
     this->mercury_engine = mercury_engine;
@@ -65,9 +60,7 @@ ssize_t CloseFDOnTargetRPC::run_close_checkpoint_on_target_RPC(const char* serve
 
     this->mercury_engine->hg_engine_addr_free(hg_server_address);
 
-    pthread_cond_wait(&done_cond, &done_mutex);
-
-    return return_value;
+    return 0;
 }
 
 hg_return_t CloseFDOnTargetRPC::close_fd_on_target_RPC(hg_handle_t handle) {
@@ -108,12 +101,8 @@ hg_return_t CloseFDOnTargetRPC::close_fd_on_target_completed_callback(const stru
     Log::log_message(LogLevel2, "Got response ret: %d\n", out.return_value);
 #endif // DEBUG
 
-    return_value = out.return_value;
-
     HG_Free_output(info->info.forward.handle, &out);
     HG_Destroy(info->info.forward.handle);
-
-    pthread_cond_signal(&done_cond);
 
     return HG_SUCCESS;
 }

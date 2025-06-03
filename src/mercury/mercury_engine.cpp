@@ -12,6 +12,8 @@
 #include <mercury_core_types.h>
 #include <mercury_macros.h>
 #include <mercury_types.h>
+#include <na.h>
+#include <na_types.h>
 #include <pthread.h>
 #include <stdio.h>
 #include <string>
@@ -21,13 +23,20 @@
 // Mercury_Engine* Mercury_Engine::mercury_engine_ = nullptr;
 
 static bool hg_progress_shutdown_flag = false;
+
 Mercury_Engine::Mercury_Engine(const char* self_ip, hg_bool_t listen) {
+
+    na_class_t* na_class = NA_Initialize(self_ip, listen);
 
 #ifdef DEBUG
     Log::log_message(LogLevel3, "Mercury_Engine constructor");
 #endif // DEBUG
 
-    this->hg_class = HG_Init(self_ip, listen);
+    struct hg_init_info info = HG_INIT_INFO_INITIALIZER;
+
+    info.na_class = na_class;
+
+    this->hg_class = HG_Init_opt(self_ip, listen, &info);
 
     assert(this->hg_class);
 

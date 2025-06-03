@@ -41,6 +41,7 @@ add_library(${CMAKE_PROJECT_NAME} SHARED
     src/storage_hierarchy/storage_hierarchy.cpp
     src/storage_hierarchy/target_checkpoint_id/target_checkpoint_id.cpp
     src/mercury/persistance_RPC.cpp
+    src/mercury/close_fd_on_target_RPC.cpp
     src/checkpoint_info/checkpoint_info.cpp
 )
 

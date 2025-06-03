@@ -8,10 +8,10 @@
 class Worker{
 public:
     Worker() = delete;
-    Worker(char* worker_ip_address);
+    Worker(std::string worker_ip_address);
     ~Worker();
 
-    char* worker_ip_address;
+    std::string worker_ip_address;
 };
 
 #endif  // WORKER_H

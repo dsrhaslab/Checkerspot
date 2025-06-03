@@ -35,13 +35,6 @@ class MercuryState {
     hg_const_string_t mode;
     int32_t           optype;
 
-    void create_hg_handler(
-        const char*  server_address_string,
-        hg_id_t      hg_id,
-        hg_addr_t*   server_address,
-        hg_handle_t* handle);
-
-  private:
 };
 
 #endif //__MERCURY_STATE_H__
