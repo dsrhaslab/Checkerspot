@@ -53,7 +53,5 @@ ssize_t PersistOnSelf::persist(
             checkpoint_info->flags);
     }
 
-    delete mercury_state;
-
     return bytes_writen;
 }
