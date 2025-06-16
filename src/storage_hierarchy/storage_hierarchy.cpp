@@ -3,7 +3,9 @@
 #include "src/interface/headers.h"
 #include "src/logging/logger.h"
 #include "src/mercury/mercury_state.h"
+#include <cstdint>
 #include <filesystem>
+#include <iterator>
 #include <stdio.h>
 
 #include <cassert>
@@ -17,6 +19,14 @@ StorageHierarchy::StorageHierarchy() {
 }
 
 StorageHierarchy::~StorageHierarchy() {
+}
+
+const char* StorageHierarchy::get_checkpoint_local_disk_path(const char* path) {
+
+    std::filesystem::path prefix{"/tmp/"};
+    std::filesystem::path filename{path};
+    std::filesystem::path full_path = prefix / filename;
+    return full_path.c_str();
 }
 
 int StorageHierarchy::close_checkpoint_fd(int original_fd, int node_id) {
@@ -54,116 +64,38 @@ StorageHierarchy& StorageHierarchy::getInstance() {
 
 int StorageHierarchy::store(MercuryState* mercury_state) {
 
-    TargetCheckpointId checkpoint_id{mercury_state->original_fd, mercury_state->node_id};
+    int bytes_writen = -1;
 
-    std::filesystem::path prefix{"/tmp/"};
-    std::filesystem::path filename{mercury_state->path};
-    std::filesystem::path full_path = prefix / filename;
+    if (mercury_state->optype == OPEN) {
 
-    int fd;
+        bytes_writen = this->store(
+            mercury_state->buffer,
+            mercury_state->size,
+            mercury_state->original_fd,
+            mercury_state->node_id,
+            mercury_state->path,
+            mercury_state->mode);
 
-    auto open_checkpoint_map_element = this->open_checkpoints_map.find(checkpoint_id);
+    } else if (mercury_state->optype == FOPEN) {
 
-    if (open_checkpoint_map_element == this->open_checkpoints_map.end()) {
-
-        if (mercury_state->optype == OPEN) {
-
-            fd = ((libc_open_variadic_t)dlsym(RTLD_NEXT, "open"))(
-                full_path.c_str(),
-                mercury_state->flags,
-                0644);
-
-            assert(fd != -1);
-
-        } else if (mercury_state->optype == FOPEN) {
-
-            FILE* file = ((libc_fopen_t)dlsym(RTLD_NEXT, "fopen"))(
-                full_path.c_str(),
-                mercury_state->mode);
-
-            assert(file);
-
-            fd = fileno(file);
-        }
-
-#ifdef DEBUG
-        Log::log_message(LogLevel3, "Opened new fd: [%d]", fd);
-#endif // DEBUG
-
-        this->open_checkpoints_map.insert({checkpoint_id, fd});
-    } else {
-        fd = open_checkpoint_map_element->second;
-#ifdef DEBUG
-        Log::log_message(LogLevel3, "using opened fd: [%d]", fd);
-#endif // DEBUG
+        bytes_writen = this->store(
+            mercury_state->buffer,
+            mercury_state->size,
+            mercury_state->original_fd,
+            mercury_state->node_id,
+            mercury_state->path,
+            mercury_state->flags);
     }
-
-#ifdef DEBUG
-    Log::log_message(LogLevel3, "Writing to path: [%s] with fd: [%d]", full_path.c_str(), fd);
-#endif // DEBUG
-
-    assert(fd != -1);
-
-    ssize_t bytes_writen = ((libc_write_t)dlsym(RTLD_NEXT, "write"))(
-        fd,
-        mercury_state->buffer,
-        mercury_state->size);
-
-    assert(bytes_writen > 0);
-
-#ifdef DEBUG
-    Log::log_message(LogLevel3, "Writen with return value: [%d]", bytes_writen);
-#endif // DEBUG
 
     return bytes_writen;
-};
+}
 
-int StorageHierarchy::store(MercuryState* mercury_state, int flags, int original_fd, int node_id) {
-
-    TargetCheckpointId checkpoint_id{original_fd, node_id};
-
-    std::stringstream stream;
-
-    // stream << "/tmp/" << mercury_state->path;
-    stream << "/tmp/checkpoint.pt";
-
-#ifdef DEBUG
-    Log::log_message(LogLevel2, "store request with path: [%s], and flags: [%d]", stream.str().c_str(), flags);
-#endif // DEBUG
-
-    int fd;
-
-    auto open_checkpoint_map_element = this->open_checkpoints_map.find(checkpoint_id);
-
-    if (open_checkpoint_map_element == this->open_checkpoints_map.end()) {
-
-        fd = ((libc_open_variadic_t)dlsym(RTLD_NEXT, "open"))(
-            stream.str().c_str(),
-            flags,
-            0644);
-
-#ifdef DEBUG
-        Log::log_message(LogLevel3, "Opened new fd: [%d]", fd);
-#endif // DEBUG
-
-        this->open_checkpoints_map.insert({checkpoint_id, fd});
-    } else {
-        fd = open_checkpoint_map_element->second;
-#ifdef DEBUG
-        Log::log_message(LogLevel3, "using opened fd: [%d]", fd);
-#endif // DEBUG
-    }
-
-#ifdef DEBUG
-    Log::log_message(LogLevel3, "Writing to path: [%s] with fd: [%d]", stream.str().c_str(), fd);
-#endif // DEBUG
-
-    assert(fd != -1);
+int StorageHierarchy::save_data(void* data, uint64_t size, int node_local_fd) {
 
     ssize_t bytes_writen = ((libc_write_t)dlsym(RTLD_NEXT, "write"))(
-        fd,
-        mercury_state->buffer,
-        mercury_state->size);
+        node_local_fd,
+        data,
+        size);
 
     assert(bytes_writen > 0);
 
@@ -174,65 +106,74 @@ int StorageHierarchy::store(MercuryState* mercury_state, int flags, int original
     return bytes_writen;
 }
 
-int StorageHierarchy::store(MercuryState* mercury_state, const char* mode, int original_fd, int node_id) {
+int StorageHierarchy::store(void* data, uint64_t size, int original_fd, int node_id, const char* original_path, int flags) {
 
     TargetCheckpointId checkpoint_id{original_fd, node_id};
 
-    std::stringstream stream;
+#ifdef DEBUG
+    Log::log_message(LogLevel2, "store request with path: [%s]", get_checkpoint_local_disk_path(original_path));
+#endif // DEBUG
 
-    // stream << "/tmp/" << mercury_state->path;
-    stream << "/tmp/checkpoint.pt";
-
-    int fd;
+    int node_local_fd;
 
     auto open_checkpoint_map_element = this->open_checkpoints_map.find(checkpoint_id);
 
     if (open_checkpoint_map_element == this->open_checkpoints_map.end()) {
 
-        FILE* file = ((libc_fopen_t)dlsym(RTLD_NEXT, "fopen"))(
-            stream.str().c_str(),
-            mode);
-
-        assert(file);
-
-        fd = fileno(file);
+        node_local_fd = ((libc_open_variadic_t)dlsym(RTLD_NEXT, "open"))(
+            get_checkpoint_local_disk_path(original_path),
+            flags,
+            0644);
 
 #ifdef DEBUG
-        Log::log_message(LogLevel3, "Opened new fd: [%d]", fd);
+        Log::log_message(LogLevel3, "Opened new fd: [%d]", node_local_fd);
 #endif // DEBUG
 
-        this->open_checkpoints_map.insert({checkpoint_id, fd});
+        this->open_checkpoints_map.insert({checkpoint_id, node_local_fd});
     } else {
-        fd = open_checkpoint_map_element->second;
+
+        node_local_fd = open_checkpoint_map_element->second;
+
 #ifdef DEBUG
-        Log::log_message(LogLevel3, "using opened fd: [%d]", fd);
+        Log::log_message(LogLevel3, "using opened fd: [%d]", node_local_fd);
+#endif // DEBUG
+    }
+    return this->save_data(data, size, node_local_fd);
+}
+
+int StorageHierarchy::store(void* data, uint64_t size, int original_fd, int node_id, const char* original_path, const char* mode) {
+
+    TargetCheckpointId checkpoint_id{original_fd, node_id};
+
+#ifdef DEBUG
+    Log::log_message(LogLevel2, "store request with path: [%s]", get_checkpoint_local_disk_path(original_path));
+#endif // DEBUG
+
+    int node_local_fd;
+
+    auto open_checkpoint_map_element = this->open_checkpoints_map.find(checkpoint_id);
+
+    if (open_checkpoint_map_element == this->open_checkpoints_map.end()) {
+
+        FILE* file_stream = ((libc_fopen_t)dlsym(RTLD_NEXT, "fopen"))(
+            get_checkpoint_local_disk_path(original_path),
+            mode);
+
+        node_local_fd = fileno(file_stream);
+
+#ifdef DEBUG
+        Log::log_message(LogLevel3, "Opened new fd: [%d]", node_local_fd);
+#endif // DEBUG
+
+        this->open_checkpoints_map.insert({checkpoint_id, node_local_fd});
+    } else {
+
+        node_local_fd = open_checkpoint_map_element->second;
+
+#ifdef DEBUG
+        Log::log_message(LogLevel3, "using opened fd: [%d]", node_local_fd);
 #endif // DEBUG
     }
 
-#ifdef DEBUG
-    Log::log_message(LogLevel2, "store request with path: [%s], and mode [%s]", stream.str().c_str(), mode);
-#endif // DEBUG
-
-#ifdef DEBUG
-    Log::log_message(LogLevel3, "Writing to path: [%s] with fd: [%d]", stream.str().c_str(), fd);
-#endif // DEBUG
-
-    ssize_t bytes_writen = ((libc_write_t)dlsym(RTLD_NEXT, "write"))(
-        fd,
-        mercury_state->buffer,
-        mercury_state->size);
-
-    // ssize_t bytes_writen = fwrite(
-    //     mercury_state->buffer,
-    //     1,
-    //     mercury_state->size,
-    //     file);
-
-    assert(bytes_writen > 0);
-
-#ifdef DEBUG
-    Log::log_message(LogLevel3, "Writen with return value: [%d]", bytes_writen);
-#endif // DEBUG
-
-    return bytes_writen;
+    return this->save_data(data, size, node_local_fd);
 }

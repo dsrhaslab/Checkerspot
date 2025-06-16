@@ -33,22 +33,24 @@ ssize_t PersistOnSelf::persist(
     int                   original_fd,
     int                   node_id) {
 
-    MercuryState* mercury_state = new MercuryState(data, size, checkpoint_info->path.c_str());
-
     ssize_t bytes_writen;
 
     if (checkpoint_info->operation == FOPEN) {
         bytes_writen = StorageHierarchy::getInstance().store(
-            mercury_state,
-            checkpoint_info->mode.c_str(),
+            data,
+            size,
             original_fd,
-            node_id);
+            node_id,
+            checkpoint_info->path.c_str(),
+            checkpoint_info->mode.c_str());
     } else if (checkpoint_info->operation == OPEN) {
         bytes_writen = StorageHierarchy::getInstance().store(
-            mercury_state,
-            checkpoint_info->flags,
+            data,
+            size,
             original_fd,
-            node_id);
+            node_id,
+            checkpoint_info->path.c_str(),
+            checkpoint_info->flags);
     }
 
     delete mercury_state;
