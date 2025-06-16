@@ -17,8 +17,7 @@
 #include "src/logging/logger.h"
 
 #include "src/interface/passthrough/passthrough_handler_strategies/simple_passthrough.h"
-
-// PassthroughStrategy* passthrough = new SimplePassthrough();
+//PassthroughStrategy* passthrough = new SimplePassthrough();
 
 PassthroughStrategy* passthrough = new OptimizedPassthrough();
 

@@ -13,6 +13,7 @@
 #include <mercury_types.h>
 #include <netdb.h>
 #include <pthread.h>
+#include <sstream>
 #include <string>
 #include <sys/socket.h>
 #include <sys/stat.h>
@@ -60,7 +61,7 @@ PersistanceManager::~PersistanceManager() {
 
 int PersistanceManager::close_checkpoint_fd(int original_fd) {
 #ifdef DEBUG
-    Log::log_message(LogLevel1, "close close_checkpoint_fd");
+    Log::log_message(LogLevel1, "(persistance manager) close_checkpoint_fd");
 #endif // DEBUG
 
     if (!this->client_mercury_engine) {
@@ -124,36 +125,21 @@ void PersistanceManager::initialize_workers() {
     Log::log_message(LogLevel3, "TASK_ID:%s", getenv("TASK_ID"));
 #endif // DEBUG
 
-    const char* separator = " ";
+    char separator = ';';
 
     // I hate this name but im using it because it is the same used in DistMonarch
     assert(getenv("WRKS_ADDRS"));
     assert(getenv("TASK_ID"));
 
-    // Tokenizing a string using stringstream
+    std::string workers_string = std::getenv("WRKS_ADDRS");
 
-    char* workers_string = std::getenv("WRKS_ADDRS");
+    std::stringstream worker_stream{workers_string};
 
-    int i = 0;
+    std::string worker;
 
-    while(workers_string[i] != '\0'){
-        i++;
+    while (getline(worker_stream, worker, separator)) {
+        this->workers.push_back(new Worker(worker));
     }
-
-    #ifdef DEBUG
-        Log::log_message(LogLevel1, "%d", i);
-    #endif //DEBUG
-
-    char* workers_string_copy = (char*)malloc(i);
-    strcpy(workers_string_copy, workers_string);
-
-    char* worker_ip = strtok(workers_string_copy, separator);
-    while (worker_ip != NULL) {
-        this->workers.push_back(new Worker(worker_ip));
-        worker_ip = strtok(NULL, separator);
-    }
-
-    free(workers_string_copy);
 
     this->self_worker_index = atoi(std::getenv("TASK_ID"));
 
@@ -164,6 +150,7 @@ void PersistanceManager::initialize_workers() {
 #ifdef DEBUG
 
     Log::log_message(LogLevel2, "setting up workers");
+    Log::log_message(LogLevel2, "worker vector size: %d", this->workers.size());
 
     for (auto worker : this->workers) {
         Log::log_message(LogLevel3, "worker ip: %s", worker->worker_ip_address.c_str());

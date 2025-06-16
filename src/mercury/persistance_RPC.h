@@ -24,7 +24,7 @@ class PersistanceRPC {
 
     ssize_t run_persistance_RPC(
         const char*       server_address_string,
-        const char*       file_path,
+        hg_const_string_t file_path,
         void*             data,
         hg_size_t         size,
         int32_t           original_fd,

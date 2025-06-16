@@ -6,6 +6,7 @@
 
 #include <cassert>
 #include <mercury_macros.h>
+#include <mercury_proc_string.h>
 #include <mercury_types.h>
 #include <pthread.h>
 
@@ -33,7 +34,7 @@ PersistanceRPC::~PersistanceRPC() {
 
 ssize_t PersistanceRPC::run_persistance_RPC(
     const char*       server_address_string,
-    const char*       file_path,
+    hg_const_string_t file_path,
     void*             data,
     hg_size_t         size,
     int32_t           original_fd,
@@ -43,14 +44,16 @@ ssize_t PersistanceRPC::run_persistance_RPC(
     int32_t           optype) {
 
 #ifdef DEBUG
-    Log::log_message(LogLevel1, "run_persistance_RPC called");
+    Log::log_message(LogLevel3, "run_persistance_RPC called with file_path: %s", file_path);
 #endif // DEBUG
 
     persistance_rpc_in_t  in;
     const struct hg_info* hgi;
     hg_return_t           ret;
 
+#ifdef DEBUG
     mercury_engine->hg_engine_print_self_addr();
+#endif // DEBUG
 
     hg_addr_t   hg_server_address;
     hg_handle_t handle;
@@ -154,9 +157,9 @@ hg_return_t PersistanceRPC::persistance_RPC(hg_handle_t handle) {
         in.size,
         HG_OP_ID_IGNORE);
 
-    #ifdef DEBUG
-        Log::log_message(LogLevel3, "bulk transfer issued");
-    #endif //DEBUG
+#ifdef DEBUG
+    Log::log_message(LogLevel3, "bulk transfer issued");
+#endif // DEBUG
 
     assert(ret == 0);
     (void)ret;
@@ -199,9 +202,9 @@ hg_return_t PersistanceRPC::persistance_request_completed_callback(const struct 
 /* callback triggered upon completion of bulk transfer */
 hg_return_t PersistanceRPC::bulk_transfer_completed_callback(const struct hg_cb_info* info) {
 
-    #ifdef DEBUG
-        Log::log_message(LogLevel1, "getting state");
-    #endif //DEBUG
+#ifdef DEBUG
+    Log::log_message(LogLevel1, "getting state");
+#endif // DEBUG
 
     MercuryState* mercury_state = (MercuryState*)info->arg;
 

@@ -35,5 +35,7 @@ void Log::log_message(LogLevel loglevel, std::string format, ...) {
         break;
     }
 
+        fflush(stdout);
+
     va_end(argptr);
 }

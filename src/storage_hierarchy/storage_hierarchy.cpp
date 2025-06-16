@@ -3,6 +3,7 @@
 #include "src/interface/headers.h"
 #include "src/logging/logger.h"
 #include "src/mercury/mercury_state.h"
+#include <filesystem>
 #include <stdio.h>
 
 #include <cassert>
@@ -22,13 +23,15 @@ int StorageHierarchy::close_checkpoint_fd(int original_fd, int node_id) {
     std::stringstream stream;
 
     // stream << "/tmp/" << mercury_state->path << node_id;
-    stream << "/tmp/checkpoint.pt";
 
     TargetCheckpointId checkpoint_id{original_fd, node_id};
 
     auto open_checkpoint_map_element = this->open_checkpoints_map.find(checkpoint_id);
 
     if (open_checkpoint_map_element == this->open_checkpoints_map.end()) {
+#ifdef DEBUG
+        Log::log_message(LogLevel1, "(StorageHierarchy) did not find fd in set");
+#endif // DEBUG
         return -1;
     }
 
@@ -53,10 +56,9 @@ int StorageHierarchy::store(MercuryState* mercury_state) {
 
     TargetCheckpointId checkpoint_id{mercury_state->original_fd, mercury_state->node_id};
 
-    std::stringstream stream;
-
-    // stream << "/tmp/" << mercury_state->path;
-    stream << "/tmp/checkpoint.pt";
+    std::filesystem::path prefix{"/tmp/"};
+    std::filesystem::path filename{mercury_state->path};
+    std::filesystem::path full_path = prefix / filename;
 
     int fd;
 
@@ -67,7 +69,7 @@ int StorageHierarchy::store(MercuryState* mercury_state) {
         if (mercury_state->optype == OPEN) {
 
             fd = ((libc_open_variadic_t)dlsym(RTLD_NEXT, "open"))(
-                stream.str().c_str(),
+                full_path.c_str(),
                 mercury_state->flags,
                 0644);
 
@@ -76,7 +78,7 @@ int StorageHierarchy::store(MercuryState* mercury_state) {
         } else if (mercury_state->optype == FOPEN) {
 
             FILE* file = ((libc_fopen_t)dlsym(RTLD_NEXT, "fopen"))(
-                stream.str().c_str(),
+                full_path.c_str(),
                 mercury_state->mode);
 
             assert(file);
@@ -97,7 +99,7 @@ int StorageHierarchy::store(MercuryState* mercury_state) {
     }
 
 #ifdef DEBUG
-    Log::log_message(LogLevel3, "Writing to path: [%s] with fd: [%d]", stream.str().c_str(), fd);
+    Log::log_message(LogLevel3, "Writing to path: [%s] with fd: [%d]", full_path.c_str(), fd);
 #endif // DEBUG
 
     assert(fd != -1);

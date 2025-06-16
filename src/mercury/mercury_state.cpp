@@ -1,4 +1,6 @@
 #include "mercury_state.h"
+#include "src/logging/logger.h"
+
 #include <cstdint>
 #include <cstdlib>
 #include <mercury_bulk.h>
@@ -22,16 +24,15 @@ MercuryState::MercuryState(
     hg_const_string_t mode,
     int32_t           optype) {
 
-
-    this->handle = handle;
-    this->buffer = buffer;
-    this->size   = size;
-    this->path   = path;
+    this->handle      = handle;
+    this->buffer      = buffer;
+    this->size        = size;
+    this->path        = path;
     this->original_fd = original_fd;
-    this->node_id = node_id;
-    this->flags = flags;
-    this->mode = mode;
-    this->optype = optype;
+    this->node_id     = node_id;
+    this->flags       = flags;
+    this->mode        = mode;
+    this->optype      = optype;
 }
 
 MercuryState::MercuryState(void* buffer, uint64_t& size, hg_const_string_t path) {
@@ -41,6 +42,9 @@ MercuryState::MercuryState(void* buffer, uint64_t& size, hg_const_string_t path)
 }
 
 MercuryState::~MercuryState() {
-    HG_Bulk_free(this->bulk_handle);
-    free(this->buffer);
+#ifdef DEBUG
+    Log::log_message(LogLevel1, "mercury_state destructor");
+#endif // DEBUG
+    if (this->bulk_handle)
+        HG_Bulk_free(this->bulk_handle);
 }

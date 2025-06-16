@@ -58,17 +58,18 @@ ssize_t PersistOnAllNeighbours::persist(
 
 #ifdef DEBUG
         Log::log_message(LogLevel2, "sending data to worker with ip: %s", worker_vector[i]->worker_ip_address.c_str());
+        Log::log_message(LogLevel3, "checkpoint path: %s", checkpoint_info->path.c_str());
 #endif // DEBUG
 
         ssize_t ret = persistance_RPC->run_persistance_RPC(
             worker_vector[i]->worker_ip_address.c_str(),
-            checkpoint_info->path,
+            checkpoint_info->path.c_str(),
             data,
             size,
             original_fd,
             node_id,
             checkpoint_info->flags,
-            checkpoint_info->mode,
+            checkpoint_info->mode.c_str(),
             checkpoint_info->operation);
 
         bytes_writen = (ret < bytes_writen) ? ret : bytes_writen;

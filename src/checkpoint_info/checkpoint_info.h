@@ -1,6 +1,7 @@
 #ifndef __CHECKPOINT_INFO_H__
 #define __CHECKPOINT_INFO_H__
 
+#include <string>
 enum OperationType {
     FOPEN,
     OPEN
@@ -11,16 +12,16 @@ class CheckpointInfo{
 public:
     CheckpointInfo() = delete;
 
-    CheckpointInfo(const char* path, int flags);
-    CheckpointInfo(const char* path, const char* mode);
+    CheckpointInfo(std::string path, int flags);
+    CheckpointInfo(std::string path, std::string mode);
 
 
-    ~CheckpointInfo() = default;
+    ~CheckpointInfo();
 
-    const char* path;
+    std::string path;
+    std::string mode;
     OperationType operation;
     int flags;
-    const char* mode;
 
 };
 

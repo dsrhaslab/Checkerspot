@@ -51,12 +51,12 @@ ssize_t PersistOnNextNeighbour::persist(
 
     return persistance_RPC->run_persistance_RPC(
         worker_vector[next_worker_index]->worker_ip_address.c_str(),
-        checkpoint_info->path,
+        checkpoint_info->path.c_str(),
         data,
         size,
         original_fd,
         node_id,
         checkpoint_info->flags,
-        checkpoint_info->mode,
+        checkpoint_info->mode.c_str(),
         checkpoint_info->operation);
 }

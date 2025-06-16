@@ -39,9 +39,9 @@ class OptimizedPassthrough : public PassthroughStrategy {
     std::shared_mutex mutex;
 
   private:
-    char*                           pattern;
-    std::set<int>*                  checkpoint_file_fd_set;
-    std::map<int, CheckpointInfo*>* checkpoint_info_map;
+    const char*                           pattern;
+    std::set<int>                  checkpoint_file_fd_set;
+    std::map<int, CheckpointInfo*> checkpoint_info_map;
 
     CheckpointInfo* check_and_return_checkpoint_info(int fd);
     void            check_and_assign_checkpoint_fd(CheckpointInfo* checkpoint_info, int fd);

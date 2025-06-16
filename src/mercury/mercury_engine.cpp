@@ -26,23 +26,21 @@ static bool hg_progress_shutdown_flag = false;
 
 Mercury_Engine::Mercury_Engine(const char* self_ip, hg_bool_t listen) {
 
-    na_class_t* na_class = NA_Initialize(self_ip, listen);
-
 #ifdef DEBUG
     Log::log_message(LogLevel3, "Mercury_Engine constructor");
 #endif // DEBUG
 
-    struct hg_init_info info = HG_INIT_INFO_INITIALIZER;
-
-    info.na_class = na_class;
-
-    this->hg_class = HG_Init_opt(self_ip, listen, &info);
+    this->hg_class = HG_Init(self_ip, listen);
 
     assert(this->hg_class);
 
     this->hg_context = HG_Context_create(this->hg_class);
 
     assert(this->hg_context);
+
+#ifdef DEBUG
+    Log::log_message(LogLevel3, "created class and context");
+#endif // DEBUG
 
     int ret = pthread_create(&this->hg_progress_tid, NULL, this->hg_progress_fn, this->hg_context);
 
@@ -96,9 +94,7 @@ void* Mercury_Engine::hg_progress_fn(void* foo) {
     return (NULL);
 }
 
-
-
-
+#ifdef DEBUG
 void Mercury_Engine::hg_engine_print_self_addr(void) {
     hg_return_t ret;
     hg_addr_t   addr;
@@ -121,13 +117,14 @@ void Mercury_Engine::hg_engine_print_self_addr(void) {
 
     return;
 }
+#endif // DEBUG
 
-hg_return_t Mercury_Engine::address_lookup(const char* server_address_string, hg_addr_t* hg_server_address){
+hg_return_t Mercury_Engine::address_lookup(const char* server_address_string, hg_addr_t* hg_server_address) {
     return HG_Addr_lookup2(this->hg_class, server_address_string, hg_server_address);
 }
 
 hg_return_t Mercury_Engine::create_hg_handler(
-    hg_addr_t   server_address,
+    hg_addr_t    server_address,
     hg_id_t      hg_id,
     hg_handle_t* handle) {
 
@@ -135,7 +132,7 @@ hg_return_t Mercury_Engine::create_hg_handler(
     return HG_Create(this->hg_context, server_address, hg_id, handle);
 }
 
-hg_return_t Mercury_Engine::create_bulk_hg_handler(void* data, hg_size_t size, hg_bulk_t* bulk_handle){
+hg_return_t Mercury_Engine::create_bulk_hg_handler(void* data, hg_size_t size, hg_bulk_t* bulk_handle) {
     return HG_Bulk_create(
         this->hg_class,
         1,
@@ -144,11 +141,3 @@ hg_return_t Mercury_Engine::create_bulk_hg_handler(void* data, hg_size_t size, h
         HG_BULK_READ_ONLY,
         bulk_handle);
 }
-
-
-
-
-
-
-
-
