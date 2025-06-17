@@ -51,7 +51,7 @@ class StorageHierarchy {
     StorageHierarchy();
 
     int save_data(void* data, uint64_t size, int node_local_fd);
-    const char* get_checkpoint_local_disk_path(const char* original_path);
+    std::filesystem::path get_checkpoint_local_disk_path(const char* original_path);
 
     StorageHierarchy(const StorageHierarchy&) = delete;
     void operator=(const StorageHierarchy&)   = delete;
