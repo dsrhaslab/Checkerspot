@@ -9,7 +9,7 @@
 
 class MercuryState {
   public:
-    MercuryState(void* buffer, hg_bulk_t& bulk_handle);
+    MercuryState(hg_bulk_t& bulk_handle);
     MercuryState(
         hg_handle_t&      handle,
         void*             buffer,
@@ -21,7 +21,7 @@ class MercuryState {
         hg_const_string_t mode,
         int32_t           optype);
 
-    MercuryState(void* buffer, uint64_t& size, hg_const_string_t path);
+    // MercuryState(void* buffer, uint64_t& size, hg_const_string_t path);
     ~MercuryState();
 
     void*             buffer = NULL;

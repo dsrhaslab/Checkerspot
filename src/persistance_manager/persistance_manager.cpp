@@ -66,8 +66,8 @@ int PersistanceManager::close_checkpoint_fd(int original_fd) {
 
     if (!this->client_mercury_engine) {
         this->client_mercury_engine          = new Mercury_Engine("ofi+tcp", HG_FALSE);
-        this->client_persistance_RPC         = new PersistanceRPC(this->client_mercury_engine);
         this->client_close_checkpoint_fd_RPC = new CloseFDOnTargetRPC(this->client_mercury_engine);
+        this->client_persistance_RPC         = new PersistanceRPC(this->client_mercury_engine);
     }
 
     assert(this->persistanceStrategy);
@@ -83,16 +83,13 @@ int PersistanceManager::close_checkpoint_fd(int original_fd) {
 ssize_t PersistanceManager::persist(
     CheckpointInfo* checkpoint_info,
     void*           data,
-    uint64_t        size,
+    size_t          size,
     int             original_fd) {
-#ifdef DEBUG
-    Log::log_message(LogLevel1, "persist");
-#endif // DEBUG
 
     if (!this->client_mercury_engine) {
         this->client_mercury_engine          = new Mercury_Engine("ofi+tcp", HG_FALSE);
-        this->client_persistance_RPC         = new PersistanceRPC(this->client_mercury_engine);
         this->client_close_checkpoint_fd_RPC = new CloseFDOnTargetRPC(this->client_mercury_engine);
+        this->client_persistance_RPC         = new PersistanceRPC(this->client_mercury_engine);
     }
 
     assert(this->persistanceStrategy);

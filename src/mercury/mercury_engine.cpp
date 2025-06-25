@@ -27,7 +27,7 @@ static bool hg_progress_shutdown_flag = false;
 Mercury_Engine::Mercury_Engine(const char* self_ip, hg_bool_t listen) {
 
 #ifdef DEBUG
-    Log::log_message(LogLevel3, "Mercury_Engine constructor");
+    Log::log_message(LogLevel3, "(Mercury_Engine) constructor");
 #endif // DEBUG
 
     this->hg_class = HG_Init(self_ip, listen);
@@ -39,7 +39,7 @@ Mercury_Engine::Mercury_Engine(const char* self_ip, hg_bool_t listen) {
     assert(this->hg_context);
 
 #ifdef DEBUG
-    Log::log_message(LogLevel3, "created class and context");
+    Log::log_message(LogLevel3, "(Mercury_Engine) created class and context");
 #endif // DEBUG
 
     int ret = pthread_create(&this->hg_progress_tid, NULL, this->hg_progress_fn, this->hg_context);
@@ -88,7 +88,7 @@ void* Mercury_Engine::hg_progress_fn(void* foo) {
             ret = HG_Trigger(hg_context, 0, 1, &actual_count);
         } while ((ret == HG_SUCCESS) && actual_count && !hg_progress_shutdown_flag);
         if (!hg_progress_shutdown_flag) {
-            HG_Progress(hg_context, 100);
+            HG_Progress(hg_context, 10);
         }
     }
     return (NULL);

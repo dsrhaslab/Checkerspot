@@ -29,7 +29,7 @@ ssize_t PersistOnSelf::persist(
     uint                  self_worker_index,
     CheckpointInfo*       checkpoint_info,
     void*                 data,
-    uint64_t              size,
+    size_t               size,
     int                   original_fd,
     int                   node_id) {
 

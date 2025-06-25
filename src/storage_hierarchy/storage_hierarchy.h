@@ -1,11 +1,18 @@
 #include <cstdint>
 #include <filesystem>
 #include <map>
+#include <mutex>
+#include <shared_mutex>
 #include <sys/types.h>
 
 #include "src/checkpoint_info/checkpoint_info.h"
 #include "src/mercury/mercury_state.h"
 #include "target_checkpoint_id/target_checkpoint_id.h"
+
+// https://stackoverflow.com/a/6450579
+// typedef std::shared_mutex      Lock;
+// typedef std::unique_lock<Lock> WriteLock; // C++ 11
+// typedef std::shared_lock<Lock> ReadLock;  // C++ 14
 
 struct TargetCheckpointIdCompare {
     bool operator()(const TargetCheckpointId& id_1, const TargetCheckpointId& id_2) const {
@@ -20,37 +27,37 @@ struct TargetCheckpointIdCompare {
 class StorageHierarchy {
 
   public:
+    // std::shared_mutex mutex;
+
     static StorageHierarchy& getInstance();
 
     ~StorageHierarchy();
 
-    //associates pair {original_fd, node_id} with fd of checkpoint file on target node
+    // associates pair {original_fd, node_id} with fd of checkpoint file on target node
     std::map<TargetCheckpointId, int, TargetCheckpointIdCompare> open_checkpoints_map;
 
-    int store(MercuryState* mercury_state);
-    int store(
-        void* data,
-        uint64_t size,
-        int original_fd,
-        int node_id,
+    ssize_t store(MercuryState* mercury_state);
+    ssize_t store(
+        void*       data,
+        size_t      size,
+        int         original_fd,
+        int         node_id,
         const char* original_path,
-        const char* mode
-    );
-    int store(
-        void* data,
-        uint64_t size,
-        int original_fd,
-        int node_id,
+        const char* mode);
+    ssize_t store(
+        void*       data,
+        size_t      size,
+        int         original_fd,
+        int         node_id,
         const char* original_path,
-        int flags
-    );
+        int         flags);
 
     int close_checkpoint_fd(int original_fd, int node_id);
 
   private:
     StorageHierarchy();
 
-    int save_data(void* data, uint64_t size, int node_local_fd);
+    ssize_t               save_data(void* data, size_t size, int node_local_fd);
     std::filesystem::path get_checkpoint_local_disk_path(const char* original_path);
 
     StorageHierarchy(const StorageHierarchy&) = delete;

@@ -12,6 +12,7 @@
 #include <mercury_macros.h>
 #include <mercury_proc_string.h>
 #include <mercury_types.h>
+#include <mutex>
 #include <sys/types.h>
 
 MERCURY_GEN_PROC(close_fd_on_target_rpc_out_t, ((int32_t)(return_value)))
@@ -30,6 +31,7 @@ public:
     
 private:
 
+    std::mutex mutex;
     hg_id_t hg_id;
     Mercury_Engine* mercury_engine;
 

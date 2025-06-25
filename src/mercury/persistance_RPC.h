@@ -1,6 +1,7 @@
 #ifndef __PERSISTANCE_RPC_H__
 #define __PERSISTANCE_RPC_H__
 
+#include "src/checkpoint_info/checkpoint_info.h"
 #include "src/mercury/mercury_engine.h"
 
 #include <cstdint>
@@ -31,7 +32,7 @@ class PersistanceRPC {
         int32_t           node_id,
         int32_t           flags,
         hg_const_string_t mode,
-        int32_t           optype);
+        OperationType     optype);
 
   private:
     hg_id_t         hg_id;

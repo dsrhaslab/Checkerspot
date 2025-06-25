@@ -1,8 +1,6 @@
 #include "src/checkpoint_info/checkpoint_info.h"
-#include "src/persistance_manager/persistance_strategy/persistance_strategies/persist_on_next_neighbour.h"
 #include "src/persistance_manager/persistance_strategy/persistance_strategies/persist_on_self.h"
 #include <cassert>
-#include <cstdint>
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
@@ -13,7 +11,9 @@
 #include <set>
 #include <string>
 #include <unistd.h>
+
 #define _UNIX03_SOURCE
+
 #include <stdlib.h>
 
 #include "src/interface/headers.h"
@@ -38,7 +38,7 @@ OptimizedPassthrough::~OptimizedPassthrough() {}
 int OptimizedPassthrough::close_fd(int fd) {
 
 #ifdef DEBUG
-    Log::log_message(LogLevel2, "close_fd called");
+    Log::log_message(LogLevel2, "(OptimizedPassthrough) close_fd called");
 #endif // DEBUG
 
     int number_of_removed_elements = 0;
@@ -47,13 +47,13 @@ int OptimizedPassthrough::close_fd(int fd) {
         WriteLock lock(this->mutex);
 
 #ifdef DEBUG
-        Log::log_message(LogLevel3, "erasing fd: %d from set", fd);
+        Log::log_message(LogLevel3, "(OptimizedPassthrough) erasing fd: %d from set", fd);
 #endif // DEBUG
 
         number_of_removed_elements = this->checkpoint_file_fd_set.erase(fd);
 
 #ifdef DEBUG
-        Log::log_message(LogLevel3, "erased %d elements from checkpoint_file_fd_set", number_of_removed_elements);
+        Log::log_message(LogLevel3, "(OptimizedPassthrough) erased %d elements from checkpoint_file_fd_set", number_of_removed_elements);
 #endif // DEBUG
 
         if (number_of_removed_elements > 0) {
@@ -62,19 +62,22 @@ int OptimizedPassthrough::close_fd(int fd) {
 
             if (checkpoint_info_it == this->checkpoint_info_map.end()) {
 #ifdef DEBUG
-                Log::log_message(LogLevel3, "fd not in checkpoint_info_map");
+                Log::log_message(LogLevel3, "(OptimizedPassthrough) fd not in checkpoint_info_map");
 #endif // DEBUG
             } else {
 #ifdef DEBUG
-                Log::log_message(LogLevel3, "fd in checkpoint_info_map");
+                Log::log_message(LogLevel3, "(OptimizedPassthrough) fd in checkpoint_info_map");
 #endif // DEBUG
                 CheckpointInfo* checkpoint_info = checkpoint_info_it->second;
                 delete checkpoint_info;
-
-                this->persistance_manager->close_checkpoint_fd(fd);
             }
+
             this->checkpoint_info_map.erase(fd);
         }
+    }
+
+    if (number_of_removed_elements > 0) {
+        this->persistance_manager->close_checkpoint_fd(fd);
     }
 
     return number_of_removed_elements;
@@ -85,7 +88,7 @@ CheckpointInfo* OptimizedPassthrough::check_and_return_checkpoint_info(int fd) {
     ReadLock lock(this->mutex);
 
 #ifdef DEBUG
-    Log::log_message(LogLevel2, "looking for fd: %d in set of size: %d", fd, this->checkpoint_file_fd_set.size());
+    Log::log_message(LogLevel2, "(OptimizedPassthrough) looking for fd: %d in set of size: %d", fd, this->checkpoint_file_fd_set.size());
 #endif // DEBUG
 
     bool fd_is_checkpoint = this->checkpoint_file_fd_set.find(fd) != this->checkpoint_file_fd_set.end();
@@ -93,14 +96,14 @@ CheckpointInfo* OptimizedPassthrough::check_and_return_checkpoint_info(int fd) {
     if (fd_is_checkpoint) {
 
 #ifdef DEBUG
-        Log::log_message(LogLevel2, "found fd: %d in set", fd);
+        Log::log_message(LogLevel2, "(OptimizedPassthrough) found fd: %d in set", fd);
 #endif // DEBUG
 
         return this->checkpoint_info_map.find(fd)->second;
     } else {
 
 #ifdef DEBUG
-        Log::log_message(LogLevel2, "did not find fd in set");
+        Log::log_message(LogLevel2, "(OptimizedPassthrough) did not find fd in set");
 #endif // DEBUG
 
         return NULL;
@@ -114,7 +117,7 @@ ssize_t OptimizedPassthrough::persist_checkpoint_data(
     int             original_fd) {
 
 #ifdef DEBUG
-    Log::log_message(LogLevel2, "Persistance request with size: [%d] from pid [%d] and path: %s", size, getpid(), checkpoint_info->path.c_str());
+    Log::log_message(LogLevel2, "(OptimizedPassthrough) Persistance request with size: [%d] from pid [%d] and path: %s", size, getpid(), checkpoint_info->path.c_str());
 #endif // DEBUG
 
     return this->PassthroughStrategy::persistance_manager->persist(
@@ -127,14 +130,14 @@ ssize_t OptimizedPassthrough::persist_checkpoint_data(
 void OptimizedPassthrough::check_and_assign_checkpoint_fd(CheckpointInfo* checkpoint_info, int fd) {
 
 #ifdef DEBUG
-    Log::log_message(LogLevel2, "checking for checkpoint file: %s", checkpoint_info->path.c_str());
+    Log::log_message(LogLevel2, "(OptimizedPassthrough) checking for checkpoint file: %s", checkpoint_info->path.c_str());
 #endif // DEBUG
 
     if (strstr(checkpoint_info->path.c_str(), this->pattern)) {
 
 #ifdef DEBUG
-        Log::log_message(LogLevel3, "found checkpoint");
-        Log::log_message(LogLevel3, "inserting into fd: %d set", fd);
+        Log::log_message(LogLevel3, "(OptimizedPassthrough) found checkpoint");
+        Log::log_message(LogLevel3, "(OptimizedPassthrough) inserting into fd: %d set", fd);
 #endif // DEBUG
         {
             WriteLock lock(this->mutex);
@@ -146,13 +149,13 @@ void OptimizedPassthrough::check_and_assign_checkpoint_fd(CheckpointInfo* checkp
             });
         }
 #ifdef DEBUG
-        Log::log_message(LogLevel3, "checkpoint_file_fd_set size: [%d]", this->checkpoint_file_fd_set.size());
+        Log::log_message(LogLevel3, "(OptimizedPassthrough) checkpoint_file_fd_set size: [%d]", this->checkpoint_file_fd_set.size());
 #endif // DEBUG
 
     }
 #ifdef DEBUG
     else {
-        Log::log_message(LogLevel2, "did not find checkpoint");
+        Log::log_message(LogLevel2, "(OptimizedPassthrough) did not find checkpoint");
     }
 #endif // DEBUG
 }
@@ -160,7 +163,7 @@ int OptimizedPassthrough::passthrough_open(const char* path, int flags) {
     int fd = ((libc_open_t)dlsym(RTLD_NEXT, "open"))(path, flags);
 
 #ifdef DEBUG
-    Log::log_message(LogLevel1, "passthrough open");
+    Log::log_message(LogLevel1, "(OptimizedPassthrough) passthrough open");
 #endif // DEBUG
 
     this->check_and_assign_checkpoint_fd(new CheckpointInfo(path, flags), fd);
@@ -172,7 +175,7 @@ int OptimizedPassthrough::passthrough_open_variadic(const char* path, int flags,
     int fd = ((libc_open_variadic_t)dlsym(RTLD_NEXT, "open"))(path, flags, mode);
 
 #ifdef DEBUG
-    Log::log_message(LogLevel1, "passthrough open variadic");
+    Log::log_message(LogLevel1, "(OptimizedPassthrough) passthrough open variadic");
 #endif // DEBUG
 
     // TODO hardcoded pattern
@@ -214,10 +217,6 @@ FILE* OptimizedPassthrough::passthrough_fopen(const char* pathname, const char* 
 
 FILE* OptimizedPassthrough::passthrough_fopen64(const char* pathname, const char* mode) {
 
-#ifdef DEBUG
-    Log::log_message(LogLevel1, "passthrough fopen64");
-#endif // DEBUG
-
     FILE* stream = ((libc_fopen64_t)dlsym(RTLD_NEXT, "fopen64"))(pathname, mode);
 
     if (stream == NULL) {
@@ -234,7 +233,7 @@ FILE* OptimizedPassthrough::passthrough_fopen64(const char* pathname, const char
 ssize_t OptimizedPassthrough::passthrough_write(int fd, const void* buf, size_t count) {
 
 #ifdef DEBUG
-    Log::log_message(LogLevel1, "passthrough write with count [%zu]", count);
+    Log::log_message(LogLevel1, "(OptimizedPassthrough) passthrough write with count [%zu]", count);
 #endif // DEBUG
 
     // check for writes to stdin/out/err
@@ -244,13 +243,25 @@ ssize_t OptimizedPassthrough::passthrough_write(int fd, const void* buf, size_t 
 
     CheckpointInfo* checkpoint_info = this->check_and_return_checkpoint_info(fd);
 
-    if (false) {
+    if (checkpoint_info != NULL) {
 
-        // this->persist_checkpoint_data(checkpoint_info, checkpoint_data, count, fd);
-        return ((libc_write_t)dlsym(RTLD_NEXT, "write"))(fd, buf, count);
+#ifdef DEBUG
+        Log::log_message(LogLevel3, "(OptimizedPassthrough) persisting data from write");
+#endif // DEBUG
+
+        ssize_t per = this->persist_checkpoint_data(checkpoint_info, (void*)buf, count, fd);
+        // ssize_t per_ = ((libc_write_t)dlsym(RTLD_NEXT, "write"))(fd, buf, count);
+        /*
+
+        #ifdef DEBUG
+            Log::log_message(LogLevel3, "per: %zd == per_: %zd", per, per_);
+        #endif //DEBUG
+        //*/
+
+        return per;
     } else {
 #ifdef DEBUG
-        Log::log_message(LogLevel3, "writing buffer with fd: %d, pointer: %zu, and count: %d: ", fd, buf, count);
+        Log::log_message(LogLevel3, "(OptimizedPassthrough) writing buffer with fd: %d, pointer: %zu, and count: %d: ", fd, buf, count);
 #endif // DEBUG
         return ((libc_write_t)dlsym(RTLD_NEXT, "write"))(fd, buf, count);
     }
@@ -259,7 +270,7 @@ ssize_t OptimizedPassthrough::passthrough_write(int fd, const void* buf, size_t 
 ssize_t OptimizedPassthrough::passthrough_writev(int fd, const struct iovec* iov, int iovcnt) {
 
 #ifdef DEBUG
-    Log::log_message(LogLevel1, "passthrough writev");
+    Log::log_message(LogLevel1, "(OptimizedPassthrough) passthrough writev");
 #endif // DEBUG
 
     // check for writes to stdin/out/err
@@ -272,21 +283,23 @@ ssize_t OptimizedPassthrough::passthrough_writev(int fd, const struct iovec* iov
     if (checkpoint_info != NULL) {
 
 #ifdef DEBUG
-        Log::log_message(LogLevel3, "persisting data");
+        Log::log_message(LogLevel3, "(OptimizedPassthrough) persisting data from writev");
 #endif // DEBUG
 
-        int per_ = ((libc_writev_t)dlsym(RTLD_NEXT, "writev"))(fd, iov, iovcnt);
-
-        int per = 0;
+        ssize_t per = 0;
         for (int i = 0; i < iovcnt; i++) {
-            per += this->persist_checkpoint_data(checkpoint_info, iov[i].iov_base, iov[i].iov_len, fd);
+            // per += this->persist_checkpoint_data(checkpoint_info, iov[i].iov_base, iov[i].iov_len, fd);
         }
 
-#ifdef DEBUG
-        Log::log_message(LogLevel3, "per: %d == per_: %d", per, per_);
-#endif // DEBUG
+        ssize_t per_ = ((libc_writev_t)dlsym(RTLD_NEXT, "writev"))(fd, iov, iovcnt);
+        /*
 
-        return per_;
+#ifdef DEBUG
+        Log::log_message(LogLevel3, "(OptimizedPassthrough) per: %zd == per_: %zd", per, per_);
+#endif // DEBUG
+        //*/
+
+        return per;
     } else {
         return ((libc_writev_t)dlsym(RTLD_NEXT, "writev"))(fd, iov, iovcnt);
     }
@@ -294,17 +307,18 @@ ssize_t OptimizedPassthrough::passthrough_writev(int fd, const struct iovec* iov
 
 int OptimizedPassthrough::passthrough_close(int fd) {
 
-    this->close_fd(fd);
     int ret = ((libc_close_t)dlsym(RTLD_NEXT, "close"))(fd);
+
+    this->close_fd(fd);
 
     return ret; // ret;
 }
 
 int OptimizedPassthrough::passthrough_fclose(FILE* stream) {
 
-    this->close_fd(fileno(stream));
-
     int ret = ((libc_fclose_t)dlsym(RTLD_NEXT, "fclose"))(stream);
+
+    this->close_fd(fileno(stream));
 
     return ret;
 }

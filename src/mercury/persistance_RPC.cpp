@@ -1,4 +1,5 @@
 #include "persistance_RPC.h"
+#include "src/checkpoint_info/checkpoint_info.h"
 #include "src/logging/logger.h"
 #include "src/mercury/mercury_engine.h"
 #include "src/mercury/mercury_state.h"
@@ -41,10 +42,17 @@ ssize_t PersistanceRPC::run_persistance_RPC(
     int32_t           node_id,
     int32_t           flags,
     hg_const_string_t mode,
-    int32_t           optype) {
+    OperationType     optype) {
 
 #ifdef DEBUG
-    Log::log_message(LogLevel3, "run_persistance_RPC called with file_path: %s", file_path);
+
+    Log::log_message(LogLevel3, "(PersistanceRPC) run_persistance_RPC called with file_path: %s", file_path);
+
+    if (optype == FOPEN) {
+        Log::log_message(LogLevel3, "(PersistanceRPC) called with fopen");
+    } else if (optype == OPEN){
+        Log::log_message(LogLevel3, "(PersistanceRPC) called with open");
+    }
 #endif // DEBUG
 
     persistance_rpc_in_t  in;
@@ -82,10 +90,10 @@ ssize_t PersistanceRPC::run_persistance_RPC(
     in.optype      = optype;
 
 #ifdef DEBUG
-    Log::log_message(LogLevel2, "forwarding rpc");
+    Log::log_message(LogLevel2, "(PersistanceRPC) forwarding rpc");
 #endif // DEBUG
        //
-    MercuryState* mercury_state = new MercuryState(data, in.bulk_handle);
+    MercuryState* mercury_state = new MercuryState(in.bulk_handle);
 
     ret = HG_Forward(handle, this->persistance_request_completed_callback, mercury_state, &in);
     assert(ret == 0);
@@ -109,7 +117,14 @@ hg_return_t PersistanceRPC::persistance_RPC(hg_handle_t handle) {
     assert(ret == HG_SUCCESS);
 
 #ifdef DEBUG
-    Log::log_message(LogLevel2, "Got RPC request with file path: %s and size %lu\n", in.file_path, in.size);
+    Log::log_message(LogLevel2, "(PersistanceRPC) Got RPC request with file path: %s, size %lu\n", in.file_path, in.size);
+
+    if(in.optype == FOPEN) {
+        Log::log_message(LogLevel3, "(PersistanceRPC) Got RPC request with optype fopen");
+    }else if(in.optype == OPEN){
+        Log::log_message(LogLevel3, "(PersistanceRPC) Got RPC request with optype open");
+    }
+
 #endif // DEBUG
 
     const struct hg_info* hgi;
@@ -117,7 +132,7 @@ hg_return_t PersistanceRPC::persistance_RPC(hg_handle_t handle) {
     hgi = HG_Get_info(handle);
     assert(hgi);
 
-    void* buffer = calloc(1, in.size);
+    void* buffer = malloc(in.size);
 
     ret = HG_Bulk_create(
         hgi->hg_class,
@@ -129,7 +144,7 @@ hg_return_t PersistanceRPC::persistance_RPC(hg_handle_t handle) {
     assert(ret == 0);
 
 #ifdef DEBUG
-    Log::log_message(LogLevel3, "created bulk_handle");
+    Log::log_message(LogLevel3, "(PersistanceRPC) created bulk_handle");
 #endif // DEBUG
 
     MercuryState* mercury_state = new MercuryState(
@@ -158,7 +173,7 @@ hg_return_t PersistanceRPC::persistance_RPC(hg_handle_t handle) {
         HG_OP_ID_IGNORE);
 
 #ifdef DEBUG
-    Log::log_message(LogLevel3, "bulk transfer issued");
+    Log::log_message(LogLevel3, "(PersistanceRPC) bulk transfer issued");
 #endif // DEBUG
 
     assert(ret == 0);
@@ -185,7 +200,7 @@ hg_return_t PersistanceRPC::persistance_request_completed_callback(const struct 
     bytes_writen = out.bytes_writen;
 
 #ifdef DEBUG
-    Log::log_message(LogLevel2, "Got response ret: %d\n", out.bytes_writen);
+    Log::log_message(LogLevel2, "(PersistanceRPC) Got response ret: %d\n", out.bytes_writen);
 #endif // DEBUG
 
     // free resources associated with mercury_state
@@ -203,13 +218,13 @@ hg_return_t PersistanceRPC::persistance_request_completed_callback(const struct 
 hg_return_t PersistanceRPC::bulk_transfer_completed_callback(const struct hg_cb_info* info) {
 
 #ifdef DEBUG
-    Log::log_message(LogLevel1, "getting state");
+    Log::log_message(LogLevel1, "(PersistanceRPC) getting state");
 #endif // DEBUG
 
     MercuryState* mercury_state = (MercuryState*)info->arg;
 
 #ifdef DEBUG
-    Log::log_message(LogLevel1, "received bulk transfer with size: %d", mercury_state->size);
+    Log::log_message(LogLevel1, "(PersistanceRPC) received bulk transfer with size: %d", mercury_state->size);
 #endif // DEBUG
 
     ssize_t bytes_writen = StorageHierarchy::getInstance().store(mercury_state);

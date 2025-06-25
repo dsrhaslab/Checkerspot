@@ -8,8 +8,7 @@
 #include <mercury_types.h>
 #include <sys/types.h>
 
-MercuryState::MercuryState(void* buffer, hg_bulk_t& bulk_handle) {
-    this->buffer      = buffer;
+MercuryState::MercuryState(hg_bulk_t& bulk_handle) {
     this->bulk_handle = bulk_handle;
 }
 
@@ -35,16 +34,19 @@ MercuryState::MercuryState(
     this->optype      = optype;
 }
 
-MercuryState::MercuryState(void* buffer, uint64_t& size, hg_const_string_t path) {
-    this->buffer = buffer;
-    this->size   = size;
-    this->path   = path;
-}
+// MercuryState::MercuryState(void* buffer, uint64_t& size, hg_const_string_t path) {
+//     this->buffer = buffer;
+//     this->size   = size;
+//     this->path   = path;
+// }
 
 MercuryState::~MercuryState() {
 #ifdef DEBUG
-    Log::log_message(LogLevel1, "mercury_state destructor");
+    Log::log_message(LogLevel1, "(MercuryState) mercury_state destructor");
 #endif // DEBUG
+    if (this->buffer){
+        free(this->buffer);
+    }
     if (this->bulk_handle)
         HG_Bulk_free(this->bulk_handle);
 }

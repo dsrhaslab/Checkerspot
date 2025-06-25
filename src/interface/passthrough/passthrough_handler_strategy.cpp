@@ -12,5 +12,5 @@ PassthroughStrategy::PassthroughStrategy() {
 #endif // DEBUG
 
     this->persistance_manager = new PersistanceManager();
-    this->persistance_manager->setPersistanceStrategy(std::make_unique<PersistOnSelf>());
+    this->persistance_manager->setPersistanceStrategy(std::make_unique<PersistOnNextNeighbour>());
 }

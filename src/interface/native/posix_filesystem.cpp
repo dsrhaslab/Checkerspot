@@ -88,9 +88,14 @@ int open64(const char* path, int flags, ...) {
     }
 }
 
-// FILE* fopen(const char* pathname, const char* mode) {
-//     return passthrough->passthrough_fopen(pathname, mode);
-// }
+FILE* fopen(const char* pathname, const char* mode) {
+#ifdef DEBUG
+    Log::log_message(LogLevel1, "fopen called");
+#endif // DEBUG
+    if (!passthrough)
+        return ((libc_fopen_t)dlsym(RTLD_NEXT, "fopen"))(pathname, mode);
+    return passthrough->passthrough_fopen(pathname, mode);
+}
 
 FILE* fopen64(const char* pathname, const char* mode) {
 #ifdef DEBUG
