@@ -41,6 +41,7 @@ Mercury_Engine::Mercury_Engine(const char* self_ip, hg_bool_t listen) {
 #ifdef DEBUG
     Log::log_message(LogLevel3, "(Mercury_Engine) created class and context");
 #endif // DEBUG
+    this->hg_engine_print_self_addr();
 
     int ret = pthread_create(&this->hg_progress_tid, NULL, this->hg_progress_fn, this->hg_context);
 
@@ -48,19 +49,39 @@ Mercury_Engine::Mercury_Engine(const char* self_ip, hg_bool_t listen) {
 }
 
 Mercury_Engine::~Mercury_Engine() {
+
+    #ifdef DEBUG
+        Log::log_message(LogLevel1, "(Mercury_Engine) called mercury engine destructor");
+    #endif //DEBUG
+
     int ret;
 
     /* tell progress thread to wrap things up */
     hg_progress_shutdown_flag = true;
 
+    #ifdef DEBUG
+        Log::log_message(LogLevel2, "(Mercury_Engine) waiting for thread cleanup");
+    #endif //DEBUG
     /* wait for it to shutdown cleanly */
     ret = pthread_join(this->hg_progress_tid, NULL);
     assert(ret == 0);
     (void)ret;
 
+    #ifdef DEBUG
+        Log::log_message(LogLevel2, "(Mercury_Engine) thread cleanup completed");
+    #endif //DEBUG
+
     HG_Context_destroy(this->hg_context);
 
+    #ifdef DEBUG
+        Log::log_message(LogLevel2, "(Mercury_Engine) Context destroyed");
+    #endif //DEBUG
+
     HG_Finalize(this->hg_class);
+
+    #ifdef DEBUG
+        Log::log_message(LogLevel2, "(Mercury_Engine) Class finalized");
+    #endif //DEBUG
 
     return;
 }
@@ -73,28 +94,26 @@ void Mercury_Engine::hg_engine_addr_free(hg_addr_t address) {
     return;
 }
 
-void* Mercury_Engine::hg_progress_fn(void* foo) {
+void* Mercury_Engine::hg_progress_fn(void* args) {
 
     hg_return_t  ret;
     unsigned int actual_count;
-    (void)foo;
+    (void)args;
 
-    // very weird line from example code used here
-    //  TODO better understand utilization
-    hg_context_t* hg_context = (hg_context_t*)foo;
+    hg_context_t* hg_context = (hg_context_t*)args;
 
     while (!hg_progress_shutdown_flag) {
         do {
-            ret = HG_Trigger(hg_context, 0, 1, &actual_count);
+            ret = HG_Event_trigger(hg_context, 1, &actual_count);
         } while ((ret == HG_SUCCESS) && actual_count && !hg_progress_shutdown_flag);
         if (!hg_progress_shutdown_flag) {
-            HG_Progress(hg_context, 10);
+            HG_Event_progress(hg_context, NULL);
+    
         }
     }
     return (NULL);
 }
 
-#ifdef DEBUG
 void Mercury_Engine::hg_engine_print_self_addr(void) {
     hg_return_t ret;
     hg_addr_t   addr;
@@ -117,7 +136,6 @@ void Mercury_Engine::hg_engine_print_self_addr(void) {
 
     return;
 }
-#endif // DEBUG
 
 hg_return_t Mercury_Engine::address_lookup(const char* server_address_string, hg_addr_t* hg_server_address) {
     return HG_Addr_lookup2(this->hg_class, server_address_string, hg_server_address);
@@ -132,6 +150,7 @@ hg_return_t Mercury_Engine::create_hg_handler(
     return HG_Create(this->hg_context, server_address, hg_id, handle);
 }
 
+//creating handle on
 hg_return_t Mercury_Engine::create_bulk_hg_handler(void* data, hg_size_t size, hg_bulk_t* bulk_handle) {
     return HG_Bulk_create(
         this->hg_class,

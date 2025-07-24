@@ -32,7 +32,9 @@ class PersistanceRPC {
         int32_t           node_id,
         int32_t           flags,
         hg_const_string_t mode,
-        OperationType     optype);
+        OperationType     optype,
+        bool is_synchronous=true
+        );
 
   private:
     hg_id_t         hg_id;

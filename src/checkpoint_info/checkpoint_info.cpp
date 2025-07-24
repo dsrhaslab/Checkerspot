@@ -1,6 +1,5 @@
 #include "checkpoint_info.h"
 
-#include <cstddef>
 #include <cstdlib>
 #include <string>
 

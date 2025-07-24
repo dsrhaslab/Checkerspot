@@ -10,6 +10,7 @@
 #include <fcntl.h>
 #include <mercury_types.h>
 #include <sys/types.h>
+#include <unistd.h>
 
 #include "src/interface/headers.h"
 #include "src/interface/passthrough/passthrough_handler_strategies/optimized_passthrough.h"
@@ -17,8 +18,8 @@
 #include "src/logging/logger.h"
 
 #include "src/interface/passthrough/passthrough_handler_strategies/simple_passthrough.h"
-//PassthroughStrategy* passthrough = new SimplePassthrough();
 
+// PassthroughStrategy* passthrough = new SimplePassthrough();
 PassthroughStrategy* passthrough = new OptimizedPassthrough();
 
 extern "C" {
@@ -38,6 +39,8 @@ static __attribute__((destructor)) void destroy_method() {
 #ifdef DEBUG
     Log::log_message(LogLevel1, "Destructor");
 #endif // DEBUG
+    // sleep(10);
+    // delete passthrough;
 }
 
 int open(const char* path, int flags, ...) {
@@ -112,6 +115,11 @@ ssize_t write(int fd, const void* buf, size_t count) {
 #endif // DEBUG
     if (!passthrough)
         return ((libc_write_t)dlsym(RTLD_NEXT, "write"))(fd, buf, count);
+    // check for writes to stdin/out/err
+    if (fd == 0 || fd == 1 || fd == 2) {
+        return ((libc_write_t)dlsym(RTLD_NEXT, "write"))(fd, buf, count);
+    }
+
     // return ((libc_write_t)dlsym(RTLD_NEXT, "write"))(fd, buf, count);
     return passthrough->passthrough_write(fd, buf, count);
 }
@@ -122,6 +130,10 @@ ssize_t writev(int fd, const struct iovec* iov, int iovcnt) {
 #endif // DEBUG
     if (!passthrough)
         return ((libc_writev_t)dlsym(RTLD_NEXT, "writev"))(fd, iov, iovcnt);
+    // check for writes to stdin/out/err
+    if (fd == 0 || fd == 1 || fd == 2) {
+        return ((libc_writev_t)dlsym(RTLD_NEXT, "writev"))(fd, iov, iovcnt);
+    }
     // return ((libc_writev_t)dlsym(RTLD_NEXT, "writev"))(fd, iov, iovcnt);
     return passthrough->passthrough_writev(fd, iov, iovcnt);
 }

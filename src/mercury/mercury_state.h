@@ -12,6 +12,7 @@ class MercuryState {
     MercuryState(hg_bulk_t& bulk_handle);
     MercuryState(
         hg_handle_t&      handle,
+        hg_bulk_t&        bulk_handle,
         void*             buffer,
         uint64_t&         size,
         hg_const_string_t path,
@@ -24,9 +25,9 @@ class MercuryState {
     // MercuryState(void* buffer, uint64_t& size, hg_const_string_t path);
     ~MercuryState();
 
-    void*             buffer = NULL;
+    void*             buffer      = NULL;
     hg_bulk_t         bulk_handle = NULL;
-    hg_handle_t       handle = NULL;
+    hg_handle_t       handle      = NULL;
     uint              size;
     hg_const_string_t path;
     int32_t           original_fd;
@@ -34,7 +35,6 @@ class MercuryState {
     int32_t           flags;
     hg_const_string_t mode;
     int32_t           optype;
-
 };
 
 #endif //__MERCURY_STATE_H__

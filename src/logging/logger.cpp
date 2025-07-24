@@ -3,14 +3,16 @@
 
 #include <stdarg.h>
 #include <stdio.h>
+#include <unistd.h>
+
+#include <sys/syscall.h>
+#define gettid() syscall(SYS_gettid)
+
 
 Log::Log() {}
 
 Log::~Log() = default;
 
-// void Log::log_message(std::string str, LogLevel loglevel) {
-//     printf("[debug] %s\n", str.c_str());
-// }
 
 void Log::log_message(LogLevel loglevel, std::string format, ...) {
 
@@ -22,20 +24,20 @@ void Log::log_message(LogLevel loglevel, std::string format, ...) {
 
     switch (loglevel) {
     case LogLevel1:
-        printf("[debug1]->%s\n", buffer);
+        printf("(%d, %ld)[debug1]->%s\n", getpid(), gettid(), buffer);
         break;
     case LogLevel2:
-        printf("[debug2]----->%s\n", buffer);
+        printf("(%d, %ld)[debug2]----->%s\n", getpid(), gettid(), buffer);
         break;
     case LogLevel3:
-        printf("[debug3]--------->%s\n", buffer);
+        printf("(%d, %ld)[debug3]--------->%s\n", getpid(), gettid(), buffer);
         break;
     default:
         printf("%s\n", buffer);
         break;
     }
 
-        fflush(stdout);
+    fflush(stdout);
 
     va_end(argptr);
 }

@@ -1,5 +1,5 @@
-#ifndef PERSIST_ON_ALL_NEIGHBOURS_H
-#define PERSIST_ON_ALL_NEIGHBOURS_H
+#ifndef PERSIST_ON_NEXT_NEIGHBOURS_H
+#define PERSIST_ON_NEXT_NEIGHBOURS_H
 
 #include "src/checkpoint_info/checkpoint_info.h"
 #include "src/mercury/close_fd_on_target_RPC.h"
@@ -29,4 +29,4 @@ class PersistOnNextNeighbour : public PersistanceStrategy {
         int                  node_id) override;
 };
 
-#endif // !PERSIST_ON_ALL_NEIGHBOURS_H
+#endif // !PERSIST_ON_NEXT_NEIGHBOURS_H

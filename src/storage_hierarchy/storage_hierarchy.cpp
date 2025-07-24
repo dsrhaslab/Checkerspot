@@ -8,7 +8,6 @@
 #include <dlfcn.h>
 #include <fcntl.h>
 #include <filesystem>
-#include <sstream>
 #include <stdio.h>
 #include <sys/types.h>
 
@@ -27,8 +26,6 @@ std::filesystem::path StorageHierarchy::get_checkpoint_local_disk_path(const cha
 }
 
 int StorageHierarchy::close_checkpoint_fd(int original_fd, int node_id) {
-
-    // WriteLock lock(this->mutex);
 
 #ifdef DEBUG
     Log::log_message(LogLevel1, "(StorageHierarchy) original_fd: %d, node_id: %d", original_fd, node_id);

@@ -2,7 +2,6 @@
 
 #include "persist_on_self.h"
 #include "src/logging/logger.h"
-#include "src/mercury/mercury_state.h"
 #include "src/mercury/persistance_RPC.h"
 #include "src/storage_hierarchy/storage_hierarchy.h"
 
@@ -29,7 +28,7 @@ ssize_t PersistOnSelf::persist(
     uint                  self_worker_index,
     CheckpointInfo*       checkpoint_info,
     void*                 data,
-    size_t               size,
+    size_t                size,
     int                   original_fd,
     int                   node_id) {
 

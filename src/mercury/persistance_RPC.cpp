@@ -10,6 +10,7 @@
 #include <mercury_proc_string.h>
 #include <mercury_types.h>
 #include <pthread.h>
+#include <sys/types.h>
 
 static pthread_cond_t  done_cond  = PTHREAD_COND_INITIALIZER;
 static pthread_mutex_t done_mutex = PTHREAD_MUTEX_INITIALIZER;
@@ -42,7 +43,8 @@ ssize_t PersistanceRPC::run_persistance_RPC(
     int32_t           node_id,
     int32_t           flags,
     hg_const_string_t mode,
-    OperationType     optype) {
+    OperationType     optype,
+    bool              is_synchronous) {
 
 #ifdef DEBUG
 
@@ -50,7 +52,7 @@ ssize_t PersistanceRPC::run_persistance_RPC(
 
     if (optype == FOPEN) {
         Log::log_message(LogLevel3, "(PersistanceRPC) called with fopen");
-    } else if (optype == OPEN){
+    } else if (optype == OPEN) {
         Log::log_message(LogLevel3, "(PersistanceRPC) called with open");
     }
 #endif // DEBUG
@@ -59,9 +61,7 @@ ssize_t PersistanceRPC::run_persistance_RPC(
     const struct hg_info* hgi;
     hg_return_t           ret;
 
-#ifdef DEBUG
-    mercury_engine->hg_engine_print_self_addr();
-#endif // DEBUG
+    // mercury_engine->hg_engine_print_self_addr();
 
     hg_addr_t   hg_server_address;
     hg_handle_t handle;
@@ -89,11 +89,11 @@ ssize_t PersistanceRPC::run_persistance_RPC(
     in.mode        = mode;
     in.optype      = optype;
 
-#ifdef DEBUG
-    Log::log_message(LogLevel2, "(PersistanceRPC) forwarding rpc");
-#endif // DEBUG
-       //
     MercuryState* mercury_state = new MercuryState(in.bulk_handle);
+
+    LOG(LogLevel2, "(PersistanceRPC) forwarding rpc")
+
+    LOG(LogLevel2, "(PersistanceRPC) ")
 
     ret = HG_Forward(handle, this->persistance_request_completed_callback, mercury_state, &in);
     assert(ret == 0);
@@ -101,7 +101,9 @@ ssize_t PersistanceRPC::run_persistance_RPC(
 
     this->mercury_engine->hg_engine_addr_free(hg_server_address);
 
-    pthread_cond_wait(&done_cond, &done_mutex);
+    if (is_synchronous) {
+        pthread_cond_wait(&done_cond, &done_mutex);
+    }
 
     return bytes_writen;
 }
@@ -119,9 +121,9 @@ hg_return_t PersistanceRPC::persistance_RPC(hg_handle_t handle) {
 #ifdef DEBUG
     Log::log_message(LogLevel2, "(PersistanceRPC) Got RPC request with file path: %s, size %lu\n", in.file_path, in.size);
 
-    if(in.optype == FOPEN) {
+    if (in.optype == FOPEN) {
         Log::log_message(LogLevel3, "(PersistanceRPC) Got RPC request with optype fopen");
-    }else if(in.optype == OPEN){
+    } else if (in.optype == OPEN) {
         Log::log_message(LogLevel3, "(PersistanceRPC) Got RPC request with optype open");
     }
 
@@ -143,12 +145,11 @@ hg_return_t PersistanceRPC::persistance_RPC(hg_handle_t handle) {
         &bulk_handle);
     assert(ret == 0);
 
-#ifdef DEBUG
-    Log::log_message(LogLevel3, "(PersistanceRPC) created bulk_handle");
-#endif // DEBUG
+    LOG(LogLevel3, "(PersistanceRPC) created bulk_handle")
 
     MercuryState* mercury_state = new MercuryState(
         handle,
+        bulk_handle,
         buffer,
         in.size,
         in.file_path,
@@ -172,9 +173,7 @@ hg_return_t PersistanceRPC::persistance_RPC(hg_handle_t handle) {
         in.size,
         HG_OP_ID_IGNORE);
 
-#ifdef DEBUG
-    Log::log_message(LogLevel3, "(PersistanceRPC) bulk transfer issued");
-#endif // DEBUG
+    LOG(LogLevel3, "(PersistanceRPC) bulk transfer issued")
 
     assert(ret == 0);
     (void)ret;
@@ -199,15 +198,13 @@ hg_return_t PersistanceRPC::persistance_request_completed_callback(const struct 
 
     bytes_writen = out.bytes_writen;
 
-#ifdef DEBUG
-    Log::log_message(LogLevel2, "(PersistanceRPC) Got response ret: %d\n", out.bytes_writen);
-#endif // DEBUG
-
-    // free resources associated with mercury_state
-    delete mercury_state;
+    LOG(LogLevel2, "(PersistanceRPC) Got response ret: %d\n", out.bytes_writen)
 
     HG_Free_output(info->info.forward.handle, &out);
     HG_Destroy(info->info.forward.handle);
+
+    // free resources associated with mercury_state
+    delete mercury_state;
 
     pthread_cond_signal(&done_cond);
 
@@ -217,17 +214,15 @@ hg_return_t PersistanceRPC::persistance_request_completed_callback(const struct 
 /* callback triggered upon completion of bulk transfer */
 hg_return_t PersistanceRPC::bulk_transfer_completed_callback(const struct hg_cb_info* info) {
 
-#ifdef DEBUG
-    Log::log_message(LogLevel1, "(PersistanceRPC) getting state");
-#endif // DEBUG
+    LOG(LogLevel1, "(PersistanceRPC) getting state")
 
     MercuryState* mercury_state = (MercuryState*)info->arg;
 
-#ifdef DEBUG
-    Log::log_message(LogLevel1, "(PersistanceRPC) received bulk transfer with size: %d", mercury_state->size);
-#endif // DEBUG
+    LOG(LogLevel1, "(PersistanceRPC) received bulk transfer with size: %d", mercury_state->size)
 
     ssize_t bytes_writen = StorageHierarchy::getInstance().store(mercury_state);
+
+    assert(bytes_writen != -1);
 
     persistance_rpc_out_t out;
 

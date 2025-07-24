@@ -1,6 +1,7 @@
 cmake_minimum_required(VERSION 3.17.5)
 
 option(WITH_DEBUG_LOG "print debug statements" OFF)
+option(WITH_NATIVE_WRITE "do native operations" OFF)
 
 project(placeholder VERSION 1.0.1 DESCRIPTION "placeholder description")
 
@@ -16,12 +17,15 @@ endif (APPLE)
 
 if (UNIX AND NOT APPLE)
     message(STATUS "Detecting UNIX (!Apple)")
-    set(CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} -g -fPIC -Wl,--no-as-needed -ldl -fpermissive")
+    set(CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} -g -pthread -fPIC -Wl,--no-as-needed -ldl -fpermissive")
 
 endif ()
 
 if (WITH_DEBUG_LOG)
     add_definitions(-DDEBUG)
+endif()
+if (WITH_NATIVE_WRITE)
+    add_definitions(-DDO_NATIVE_OPERATION)
 endif()
 
 add_library(${CMAKE_PROJECT_NAME} SHARED
@@ -32,10 +36,10 @@ add_library(${CMAKE_PROJECT_NAME} SHARED
     src/logging/logger.cpp
     src/persistance_manager/persistance_manager.cpp
     src/worker/worker.cpp
-    # src/persistance_manager/persistance_strategy/persistance_strategy.cpp
     src/persistance_manager/persistance_strategy/persistance_strategies/persist_on_all_neighbours.cpp
     src/persistance_manager/persistance_strategy/persistance_strategies/persist_on_next_neighbour.cpp
     src/persistance_manager/persistance_strategy/persistance_strategies/persist_on_self.cpp
+    src/persistance_manager/persistance_strategy/persistance_strategies/persist_pfs.cpp
     src/mercury/mercury_engine.cpp
     src/mercury/mercury_state.cpp
     src/storage_hierarchy/storage_hierarchy.cpp

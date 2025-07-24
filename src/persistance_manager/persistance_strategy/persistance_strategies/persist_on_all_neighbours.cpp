@@ -1,5 +1,6 @@
 #include "src/checkpoint_info/checkpoint_info.h"
 #include "src/mercury/close_fd_on_target_RPC.h"
+#include "src/storage_hierarchy/storage_hierarchy.h"
 #include <arpa/inet.h>
 #include <cstdint>
 #include <cstdlib>
@@ -13,11 +14,11 @@
 #include "src/worker/worker.h"
 
 int PersistOnAllNeighbours::close_checkpoint_fd(
-    CloseFDOnTargetRPC*  close_fd_on_target_RPC,
+    CloseFDOnTargetRPC*   close_fd_on_target_RPC,
     std::vector<Worker*>& worker_vector,
-    uint                 self_worker_index,
-    int                  original_fd,
-    int                  node_id) {
+    uint                  self_worker_index,
+    int                   original_fd,
+    int                   node_id) {
 
     for (uint i = 0; i < worker_vector.size(); i++) {
 
@@ -29,20 +30,20 @@ int PersistOnAllNeighbours::close_checkpoint_fd(
             worker_vector[i]->worker_ip_address.c_str(),
             original_fd,
             node_id);
-    }
 
-    return 0;
+    }
+    return StorageHierarchy::getInstance().close_checkpoint_fd(original_fd, node_id);
 }
 
 ssize_t PersistOnAllNeighbours::persist(
-    PersistanceRPC*      persistance_RPC,
+    PersistanceRPC*       persistance_RPC,
     std::vector<Worker*>& worker_vector,
-    uint                 self_worker_index,
-    CheckpointInfo*      checkpoint_info,
-    void*                data,
-    uint64_t             size,
-    int                  original_fd,
-    int                  node_id) {
+    uint                  self_worker_index,
+    CheckpointInfo*       checkpoint_info,
+    void*                 data,
+    uint64_t              size,
+    int                   original_fd,
+    int                   node_id) {
 
     ssize_t bytes_writen;
 
@@ -70,9 +71,27 @@ ssize_t PersistOnAllNeighbours::persist(
             node_id,
             checkpoint_info->flags,
             checkpoint_info->mode.c_str(),
-            checkpoint_info->operation);
-
-        bytes_writen = (ret < bytes_writen) ? ret : bytes_writen;
+            checkpoint_info->operation,
+            false);
     }
+
+    if (checkpoint_info->operation == FOPEN) {
+        bytes_writen = StorageHierarchy::getInstance().store(
+            data,
+            size,
+            original_fd,
+            node_id,
+            checkpoint_info->path.c_str(),
+            checkpoint_info->mode.c_str());
+    } else if (checkpoint_info->operation == OPEN) {
+        bytes_writen = StorageHierarchy::getInstance().store(
+            data,
+            size,
+            original_fd,
+            node_id,
+            checkpoint_info->path.c_str(),
+            checkpoint_info->flags);
+    }
+
     return bytes_writen;
 }

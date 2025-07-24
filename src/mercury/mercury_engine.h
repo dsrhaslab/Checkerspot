@@ -21,9 +21,7 @@ class Mercury_Engine {
     static void* hg_progress_fn(void* foo);
 
 // trigger rpc on remote
-#ifdef DEBUG
     void hg_engine_print_self_addr(void);
-#endif // DEBUG
     void hg_engine_addr_free(hg_addr_t address);
 
     hg_return_t address_lookup(const char* server_address_string, hg_addr_t* hg_server_address);

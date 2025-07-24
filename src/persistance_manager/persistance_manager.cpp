@@ -1,7 +1,6 @@
 #include <arpa/inet.h>
 #include <bits/stdc++.h>
 #include <cassert>
-#include <cstdint>
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
@@ -57,6 +56,14 @@ PersistanceManager::~PersistanceManager() {
         delete this->server_mercury_engine;
     if (this->server_persistance_RPC)
         delete this->server_persistance_RPC;
+    if (this->server_close_checkpoint_fd_RPC)
+        delete this->server_close_checkpoint_fd_RPC;
+    if (this->client_mercury_engine)
+        delete this->client_mercury_engine;
+    if (this->client_persistance_RPC)
+        delete this->client_persistance_RPC;
+    if (this->client_close_checkpoint_fd_RPC)
+        delete this->client_close_checkpoint_fd_RPC;
 }
 
 int PersistanceManager::close_checkpoint_fd(int original_fd) {
@@ -65,12 +72,11 @@ int PersistanceManager::close_checkpoint_fd(int original_fd) {
 #endif // DEBUG
 
     if (!this->client_mercury_engine) {
-        this->client_mercury_engine          = new Mercury_Engine("ofi+tcp", HG_FALSE);
-        this->client_close_checkpoint_fd_RPC = new CloseFDOnTargetRPC(this->client_mercury_engine);
-        this->client_persistance_RPC         = new PersistanceRPC(this->client_mercury_engine);
+        this->client_mercury_engine = new Mercury_Engine("ofi+tcp", HG_FALSE);
     }
-
-    assert(this->persistanceStrategy);
+    if (!this->client_close_checkpoint_fd_RPC) {
+        this->client_close_checkpoint_fd_RPC = new CloseFDOnTargetRPC(this->client_mercury_engine);
+    }
 
     return this->persistanceStrategy->close_checkpoint_fd(
         this->client_close_checkpoint_fd_RPC,
@@ -87,9 +93,10 @@ ssize_t PersistanceManager::persist(
     int             original_fd) {
 
     if (!this->client_mercury_engine) {
-        this->client_mercury_engine          = new Mercury_Engine("ofi+tcp", HG_FALSE);
-        this->client_close_checkpoint_fd_RPC = new CloseFDOnTargetRPC(this->client_mercury_engine);
-        this->client_persistance_RPC         = new PersistanceRPC(this->client_mercury_engine);
+        this->client_mercury_engine = new Mercury_Engine("ofi+tcp", HG_FALSE);
+    }
+    if (!this->client_persistance_RPC) {
+        this->client_persistance_RPC = new PersistanceRPC(this->client_mercury_engine);
     }
 
     assert(this->persistanceStrategy);

@@ -3,7 +3,6 @@
 #ifndef PERSISTANCE_STRATEGY_H
 #define PERSISTANCE_STRATEGY_H
 
-#include <cstdint>
 #include <sys/types.h>
 #include <vector>
 
