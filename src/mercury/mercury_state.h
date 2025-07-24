@@ -14,7 +14,7 @@ class MercuryState {
         hg_handle_t&      handle,
         hg_bulk_t&        bulk_handle,
         void*             buffer,
-        uint64_t&         size,
+        size_t&           size,
         hg_const_string_t path,
         int32_t           original_fd,
         int32_t           node_id,
@@ -28,7 +28,7 @@ class MercuryState {
     void*             buffer      = NULL;
     hg_bulk_t         bulk_handle = NULL;
     hg_handle_t       handle      = NULL;
-    uint              size;
+    size_t            size;
     hg_const_string_t path;
     int32_t           original_fd;
     int32_t           node_id;

@@ -1,11 +1,7 @@
-#include <cstdint>
 #include <filesystem>
 #include <map>
-#include <mutex>
-#include <shared_mutex>
 #include <sys/types.h>
 
-#include "src/checkpoint_info/checkpoint_info.h"
 #include "src/mercury/mercury_state.h"
 #include "target_checkpoint_id/target_checkpoint_id.h"
 
@@ -38,15 +34,17 @@ class StorageHierarchy {
 
     ssize_t store(MercuryState* mercury_state);
     ssize_t store(
-        void*       data,
-        size_t      size,
+        void**      buffers,
+        size_t*     sizes,
+        int         buffer_count,
         int         original_fd,
         int         node_id,
         const char* original_path,
         const char* mode);
     ssize_t store(
-        void*       data,
-        size_t      size,
+        void**      buffers,
+        size_t*     sizes,
+        int         buffer_count,
         int         original_fd,
         int         node_id,
         const char* original_path,
@@ -57,7 +55,7 @@ class StorageHierarchy {
   private:
     StorageHierarchy();
 
-    ssize_t               save_data(void* data, size_t size, int node_local_fd);
+    ssize_t               save_data(void** buffers, size_t* sizes, int buffer_count, int node_local_fd);
     std::filesystem::path get_checkpoint_local_disk_path(const char* original_path);
 
     StorageHierarchy(const StorageHierarchy&) = delete;

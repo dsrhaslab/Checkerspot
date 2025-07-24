@@ -151,12 +151,17 @@ hg_return_t Mercury_Engine::create_hg_handler(
 }
 
 //creating handle on
-hg_return_t Mercury_Engine::create_bulk_hg_handler(void* data, hg_size_t size, hg_bulk_t* bulk_handle) {
+hg_return_t Mercury_Engine::create_bulk_hg_handler(
+    void** buffers,
+    hg_size_t* sizes,
+    int buffer_count,
+    hg_bulk_t* bulk_handle
+) {
     return HG_Bulk_create(
         this->hg_class,
-        1,
-        &data,
-        &size,
+        buffer_count,
+        buffers,
+        sizes,
         HG_BULK_READ_ONLY,
         bulk_handle);
 }

@@ -27,8 +27,9 @@ ssize_t PersistOnSelf::persist(
     std::vector<Worker*>& worker_vector,
     uint                  self_worker_index,
     CheckpointInfo*       checkpoint_info,
-    void*                 data,
-    size_t                size,
+    void**                buffers,
+    size_t*               sizes,
+    int                   buffer_count,
     int                   original_fd,
     int                   node_id) {
 
@@ -36,16 +37,18 @@ ssize_t PersistOnSelf::persist(
 
     if (checkpoint_info->operation == FOPEN) {
         bytes_writen = StorageHierarchy::getInstance().store(
-            data,
-            size,
+            buffers,
+            sizes,
+            buffer_count,
             original_fd,
             node_id,
             checkpoint_info->path.c_str(),
             checkpoint_info->mode.c_str());
     } else if (checkpoint_info->operation == OPEN) {
         bytes_writen = StorageHierarchy::getInstance().store(
-            data,
-            size,
+            buffers,
+            sizes,
+            buffer_count,
             original_fd,
             node_id,
             checkpoint_info->path.c_str(),

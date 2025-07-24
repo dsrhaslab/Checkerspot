@@ -7,19 +7,20 @@ class PersistOnSelf : public PersistanceStrategy {
     PersistOnSelf() = default;
 
     ssize_t persist(
-        PersistanceRPC*      persistance_RPC,
+        PersistanceRPC*       persistance_RPC,
         std::vector<Worker*>& worker_vector,
-        uint                 self_worker_index,
-        CheckpointInfo*      checkpoint_info,
-        void*                data,
-        uint64_t             size,
-        int                  original_fd,
-        int                  node_id) override;
+        uint                  self_worker_index,
+        CheckpointInfo*       checkpoint_info,
+        void**                buffers,
+        size_t*               size,
+        int                   buffer_count,
+        int                   original_fd,
+        int                   node_id) override;
 
     int close_checkpoint_fd(
-        CloseFDOnTargetRPC*  close_fd_on_target_RPC,
+        CloseFDOnTargetRPC*   close_fd_on_target_RPC,
         std::vector<Worker*>& worker_vector,
-        uint                 self_worker_index,
-        int                  original_fd,
-        int                  node_id) override;
+        uint                  self_worker_index,
+        int                   original_fd,
+        int                   node_id) override;
 };

@@ -4,6 +4,7 @@
 #include "src/logging/logger.h"
 #include "src/mercury/mercury_state.h"
 #include <cassert>
+#include <cstddef>
 #include <cstdio>
 #include <dlfcn.h>
 #include <fcntl.h>
@@ -27,18 +28,14 @@ std::filesystem::path StorageHierarchy::get_checkpoint_local_disk_path(const cha
 
 int StorageHierarchy::close_checkpoint_fd(int original_fd, int node_id) {
 
-#ifdef DEBUG
-    Log::log_message(LogLevel1, "(StorageHierarchy) original_fd: %d, node_id: %d", original_fd, node_id);
-#endif // DEBUG
+    LOG(LogLevel1, "(StorageHierarchy) original_fd: %d, node_id: %d", original_fd, node_id)
 
     TargetCheckpointId checkpoint_id{original_fd, node_id};
 
     auto open_checkpoint_map_element = this->open_checkpoints_map.find(checkpoint_id);
 
     if (open_checkpoint_map_element == this->open_checkpoints_map.end()) {
-#ifdef DEBUG
-        Log::log_message(LogLevel1, "(StorageHierarchy) did not find fd in set");
-#endif // DEBUG
+        LOG(LogLevel1, "(StorageHierarchy) did not find fd in set")
         return -1;
     }
 
@@ -46,9 +43,7 @@ int StorageHierarchy::close_checkpoint_fd(int original_fd, int node_id) {
 
     this->open_checkpoints_map.erase(checkpoint_id);
 
-#ifdef DEBUG
-    Log::log_message(LogLevel2, "(StorageHierarchy) closed checkpoint fd: [%d]", fd);
-#endif // DEBUG
+    LOG(LogLevel2, "(StorageHierarchy) closed checkpoint fd: [%d]", fd)
 
     return ((libc_close_t)dlsym(RTLD_NEXT, "close"))(fd);
 }
@@ -66,8 +61,9 @@ ssize_t StorageHierarchy::store(MercuryState* mercury_state) {
     if (mercury_state->optype == FOPEN) {
 
         bytes_writen = this->store(
-            mercury_state->buffer,
-            mercury_state->size,
+            &mercury_state->buffer,
+            &mercury_state->size,
+            1,
             mercury_state->original_fd,
             mercury_state->node_id,
             mercury_state->path,
@@ -76,8 +72,9 @@ ssize_t StorageHierarchy::store(MercuryState* mercury_state) {
     } else if (mercury_state->optype == OPEN) {
 
         bytes_writen = this->store(
-            mercury_state->buffer,
-            mercury_state->size,
+            &mercury_state->buffer,
+            &mercury_state->size,
+            1,
             mercury_state->original_fd,
             mercury_state->node_id,
             mercury_state->path,
@@ -87,31 +84,48 @@ ssize_t StorageHierarchy::store(MercuryState* mercury_state) {
     return bytes_writen;
 }
 
-ssize_t StorageHierarchy::save_data(void* data, size_t size, int node_local_fd) {
+ssize_t StorageHierarchy::save_data(void** buffers, size_t* sizes, int buffer_count, int node_local_fd) {
 
-    ssize_t bytes_writen = ((libc_write_t)dlsym(RTLD_NEXT, "write"))(
+    // ssize_t bytes_writen = ((libc_write_t)dlsym(RTLD_NEXT, "write"))(
+    //     node_local_fd,
+    //     data,
+    //     size);
+
+    LOG(LogLevel3, "(StorageHierarchy) save data called with buffer_count: %d", buffer_count)
+
+    #ifdef DEBUG
+        for(int i = 0; i < buffer_count; i++){
+            Log::log_message(LogLevel3, "size of buffer: %d is: %zu", i, sizes[i]);
+        }
+    #endif //DEBUG
+
+    struct iovec iov[buffer_count];
+
+    for (int i = 0; i < buffer_count; ++i) {
+        iov[i].iov_len  = sizes[i];
+        iov[i].iov_base = buffers[i];
+    }
+
+    ssize_t bytes_writen = ((libc_write_t)dlsym(RTLD_NEXT, "writev"))(
         node_local_fd,
-        data,
-        size);
+        iov,
+        buffer_count);
 
     assert(bytes_writen > 0);
 
-#ifdef DEBUG
-    Log::log_message(LogLevel3, "(StorageHierarchy) Writen with return value: [%d]", bytes_writen);
-#endif // DEBUG
+    LOG(LogLevel3, "(StorageHierarchy) Writen with return value: [%d]", bytes_writen)
 
     return bytes_writen;
 }
 
-ssize_t StorageHierarchy::store(void* data, size_t size, int original_fd, int node_id, const char* original_path, int flags) {
+ssize_t StorageHierarchy::store(void** buffers, size_t* sizes, int buffer_count, int original_fd, int node_id, const char* original_path, int flags) {
 
     // WriteLock lock(this->mutex);
 
     TargetCheckpointId checkpoint_id{original_fd, node_id};
 
-#ifdef DEBUG
-    Log::log_message(LogLevel2, "(StorageHierarchy) store request with path: [%s], original_fd: [%d], node_id: [%d], and flags: [%d]", get_checkpoint_local_disk_path(original_path).c_str(), original_fd, node_id, flags);
-#endif // DEBUG
+    LOG(LogLevel2, "(StorageHierarchy) store request with path: [%s], original_fd: [%d], node_id: [%d], and flags: [%d]", get_checkpoint_local_disk_path(original_path).c_str(), original_fd, node_id, flags)
+    LOG(LogLevel3, "(StorageHierarchy) buffer_count: %d", buffer_count)
 
     int node_local_fd;
 
@@ -126,29 +140,23 @@ ssize_t StorageHierarchy::store(void* data, size_t size, int original_fd, int no
 
         assert(node_local_fd != -1);
 
-#ifdef DEBUG
-        Log::log_message(LogLevel3, "(StorageHierarchy) Opened new fd: [%d], with flags: %d", node_local_fd, flags);
-#endif // DEBUG
+        LOG(LogLevel3, "(StorageHierarchy) Opened new fd: [%d], with flags: %d", node_local_fd, flags)
 
         this->open_checkpoints_map.insert({checkpoint_id, node_local_fd});
     } else {
 
         node_local_fd = open_checkpoint_map_element->second;
 
-#ifdef DEBUG
-        Log::log_message(LogLevel3, "(StorageHierarchy) using opened fd: [%d]", node_local_fd);
-#endif // DEBUG
+        LOG(LogLevel3, "(StorageHierarchy) using opened fd: [%d]", node_local_fd)
     }
-    return this->save_data(data, size, node_local_fd);
+    return this->save_data(buffers, sizes, buffer_count, node_local_fd);
 }
 
-ssize_t StorageHierarchy::store(void* data, size_t size, int original_fd, int node_id, const char* original_path, const char* mode) {
+ssize_t StorageHierarchy::store(void** buffers, size_t* sizes, int buffer_count, int original_fd, int node_id, const char* original_path, const char* mode) {
 
     TargetCheckpointId checkpoint_id{original_fd, node_id};
 
-#ifdef DEBUG
-    Log::log_message(LogLevel2, "(StorageHierarchy) store request with path: [%s], original_fd: [%d], node_id: [%d], and mode: [%s]", get_checkpoint_local_disk_path(original_path).c_str(), original_fd, node_id, mode);
-#endif // DEBUG
+    LOG(LogLevel2, "(StorageHierarchy) store request with path: [%s], original_fd: [%d], node_id: [%d], and mode: [%s]", get_checkpoint_local_disk_path(original_path).c_str(), original_fd, node_id, mode)
 
     int node_local_fd;
 
@@ -162,19 +170,15 @@ ssize_t StorageHierarchy::store(void* data, size_t size, int original_fd, int no
 
         node_local_fd = fileno(file_stream);
 
-#ifdef DEBUG
-        Log::log_message(LogLevel3, "(StorageHierarchy) Opened new fd: [%d], with mode: %s", node_local_fd, mode);
-#endif // DEBUG
+        LOG(LogLevel3, "(StorageHierarchy) Opened new fd: [%d], with mode: %s", node_local_fd, mode)
 
         this->open_checkpoints_map.insert({checkpoint_id, node_local_fd});
     } else {
 
         node_local_fd = open_checkpoint_map_element->second;
 
-#ifdef DEBUG
-        Log::log_message(LogLevel3, "(StorageHierarchy) using opened fd: [%d]", node_local_fd);
-#endif // DEBUG
+        LOG(LogLevel3, "(StorageHierarchy) using opened fd: [%d]", node_local_fd)
     }
 
-    return this->save_data(data, size, node_local_fd);
+    return this->save_data(buffers, sizes, buffer_count, node_local_fd);
 }

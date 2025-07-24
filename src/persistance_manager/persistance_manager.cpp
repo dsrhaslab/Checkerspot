@@ -34,9 +34,8 @@ struct args {
 };
 
 PersistanceManager::PersistanceManager() {
-#ifdef DEBUG
-    Log::log_message(LogLevel2, "PersistanceManager constructor");
-#endif // DEBUG
+
+    LOG(LogLevel2, "PersistanceManager constructor")
 
     this->initialize_workers();
 
@@ -67,9 +66,8 @@ PersistanceManager::~PersistanceManager() {
 }
 
 int PersistanceManager::close_checkpoint_fd(int original_fd) {
-#ifdef DEBUG
-    Log::log_message(LogLevel1, "(persistance manager) close_checkpoint_fd");
-#endif // DEBUG
+
+    LOG(LogLevel1, "(persistance manager) close_checkpoint_fd")
 
     if (!this->client_mercury_engine) {
         this->client_mercury_engine = new Mercury_Engine("ofi+tcp", HG_FALSE);
@@ -88,8 +86,9 @@ int PersistanceManager::close_checkpoint_fd(int original_fd) {
 
 ssize_t PersistanceManager::persist(
     CheckpointInfo* checkpoint_info,
-    void*           data,
-    size_t          size,
+    void**          data,
+    size_t*         sizes,
+    int             buffer_count,
     int             original_fd) {
 
     if (!this->client_mercury_engine) {
@@ -107,27 +106,24 @@ ssize_t PersistanceManager::persist(
         this->self_worker_index,
         checkpoint_info,
         data,
-        size,
+        sizes,
+        buffer_count,
         original_fd,
         this->self_worker_index);
 }
 
 void PersistanceManager::setPersistanceStrategy(std::unique_ptr<PersistanceStrategy>&& persistanceStrategy) {
 
-#ifdef DEBUG
-    Log::log_message(LogLevel1, "setting persistance strategy");
-#endif // DEBUG
+    LOG(LogLevel1, "setting persistance strategy")
 
     this->persistanceStrategy = std::move(persistanceStrategy);
 }
 
 void PersistanceManager::initialize_workers() {
 
-#ifdef DEBUG
-    Log::log_message(LogLevel2, "Current state of Env Vars:");
-    Log::log_message(LogLevel3, "WRKS_ADDRS:%s", getenv("WRKS_ADDRS"));
-    Log::log_message(LogLevel3, "TASK_ID:%s", getenv("TASK_ID"));
-#endif // DEBUG
+    LOG(LogLevel2, "Current state of Env Vars:");
+    LOG(LogLevel3, "WRKS_ADDRS:%s", getenv("WRKS_ADDRS"));
+    LOG(LogLevel3, "TASK_ID:%s", getenv("TASK_ID"));
 
     char separator = ';';
 

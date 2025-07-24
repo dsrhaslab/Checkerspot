@@ -26,15 +26,15 @@ class PersistanceRPC {
     ssize_t run_persistance_RPC(
         const char*       server_address_string,
         hg_const_string_t file_path,
-        void*             data,
-        hg_size_t         size,
+        void**            buffers,
+        hg_size_t*        sizes,
+        int               buffer_count,
         int32_t           original_fd,
         int32_t           node_id,
         int32_t           flags,
         hg_const_string_t mode,
         OperationType     optype,
-        bool is_synchronous=true
-        );
+        bool              is_synchronous = true);
 
   private:
     hg_id_t         hg_id;

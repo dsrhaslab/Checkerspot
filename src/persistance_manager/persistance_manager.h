@@ -20,7 +20,13 @@ class PersistanceManager {
     ~PersistanceManager();
 
     void    initialize_workers();
-    ssize_t persist(CheckpointInfo* checkpoint_info, void* data, size_t size, int original_fd);
+    ssize_t persist(
+        CheckpointInfo* checkpoint_info,
+        void** data,
+        size_t* sizes,
+        int buffer_count,
+        int original_fd
+    );
     void    setPersistanceStrategy(std::unique_ptr<PersistanceStrategy>&& persistanceStrategy);
     int     close_checkpoint_fd(int original_fd);
 

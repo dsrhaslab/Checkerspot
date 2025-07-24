@@ -20,13 +20,18 @@ class Mercury_Engine {
     /* dedicated thread function to drive Mercury progress */
     static void* hg_progress_fn(void* foo);
 
-// trigger rpc on remote
+    // trigger rpc on remote
     void hg_engine_print_self_addr(void);
     void hg_engine_addr_free(hg_addr_t address);
 
     hg_return_t address_lookup(const char* server_address_string, hg_addr_t* hg_server_address);
     hg_return_t create_hg_handler(hg_addr_t hg_server_address, hg_id_t hg_id, hg_handle_t* handle);
-    hg_return_t create_bulk_hg_handler(void* data, hg_size_t size, hg_bulk_t* bulk_handle);
+    hg_return_t create_bulk_hg_handler(
+        void**     buffers,
+        hg_size_t* sizes,
+        int        buffer_count,
+        hg_bulk_t* bulk_handle
+    );
 
     hg_context_t* hg_context;
     hg_class_t*   hg_class;

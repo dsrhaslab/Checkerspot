@@ -21,8 +21,7 @@ int PersistOnNextNeighbour::close_checkpoint_fd(
     return close_fd_on_target_RPC->run_close_checkpoint_on_target_RPC(
         worker_vector[next_worker_index]->worker_ip_address.c_str(),
         original_fd,
-        node_id
-    );
+        node_id);
 }
 
 ssize_t PersistOnNextNeighbour::persist(
@@ -30,8 +29,9 @@ ssize_t PersistOnNextNeighbour::persist(
     std::vector<Worker*>& worker_vector,
     uint                  self_worker_index,
     CheckpointInfo*       checkpoint_info,
-    void*                 data,
-    uint64_t              size,
+    void**                buffers,
+    uint64_t*             sizes,
+    int                   buffer_count,
     int                   original_fd,
     int                   node_id) {
 
@@ -46,8 +46,9 @@ ssize_t PersistOnNextNeighbour::persist(
     return persistance_RPC->run_persistance_RPC(
         worker_vector[next_worker_index]->worker_ip_address.c_str(),
         checkpoint_info->path.c_str(),
-        data,
-        size,
+        buffers,
+        sizes,
+        buffer_count,
         original_fd,
         node_id,
         checkpoint_info->flags,

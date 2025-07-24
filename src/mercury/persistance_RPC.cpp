@@ -6,6 +6,7 @@
 #include "src/storage_hierarchy/storage_hierarchy.h"
 
 #include <cassert>
+#include <mercury_core_types.h>
 #include <mercury_macros.h>
 #include <mercury_proc_string.h>
 #include <mercury_types.h>
@@ -37,8 +38,9 @@ PersistanceRPC::~PersistanceRPC() {
 ssize_t PersistanceRPC::run_persistance_RPC(
     const char*       server_address_string,
     hg_const_string_t file_path,
-    void*             data,
-    hg_size_t         size,
+    void**            buffers,
+    hg_size_t*         sizes,
+    int               buffer_count,
     int32_t           original_fd,
     int32_t           node_id,
     int32_t           flags,
@@ -57,6 +59,8 @@ ssize_t PersistanceRPC::run_persistance_RPC(
     }
 #endif // DEBUG
 
+    LOG(LogLevel3, "(PersistanceRPC) buffer_count: %d", buffer_count)
+
     persistance_rpc_in_t  in;
     const struct hg_info* hgi;
     hg_return_t           ret;
@@ -74,15 +78,27 @@ ssize_t PersistanceRPC::run_persistance_RPC(
     assert(ret == 0);
     (void)ret;
 
-    ret = this->mercury_engine->create_bulk_hg_handler(data, size, &in.bulk_handle);
+    ret = this->mercury_engine->create_bulk_hg_handler(
+        buffers,
+        sizes,
+        buffer_count,
+        &in.bulk_handle
+    );
     assert(ret == 0);
     (void)ret;
+
+    hg_size_t total_size = 0;
+    for(int i = 0; i < buffer_count; i++){
+        total_size += sizes[i];
+    }
+
+    LOG(LogLevel3,"(PersistanceRPC) sending with total size: %lu", total_size);
 
     /* Send rpc. Note that we are also transmitting the bulk handle in the
      * input struct.  It was set above.
      */
     in.file_path   = file_path;
-    in.size        = size;
+    in.size        = total_size;
     in.original_fd = original_fd;
     in.node_id     = node_id;
     in.flags       = flags;
@@ -92,8 +108,6 @@ ssize_t PersistanceRPC::run_persistance_RPC(
     MercuryState* mercury_state = new MercuryState(in.bulk_handle);
 
     LOG(LogLevel2, "(PersistanceRPC) forwarding rpc")
-
-    LOG(LogLevel2, "(PersistanceRPC) ")
 
     ret = HG_Forward(handle, this->persistance_request_completed_callback, mercury_state, &in);
     assert(ret == 0);

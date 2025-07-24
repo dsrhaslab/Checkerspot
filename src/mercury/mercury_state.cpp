@@ -17,7 +17,7 @@ MercuryState::MercuryState(
     hg_handle_t&      handle,
     hg_bulk_t&        bulk_handle,
     void*             buffer,
-    uint64_t&         size,
+    size_t&           size,
     hg_const_string_t path,
     int32_t           original_fd,
     int32_t           node_id,
@@ -57,11 +57,13 @@ MercuryState::~MercuryState() {
         Log::log_message(LogLevel2, "(MercuryState) free buffer");
 #endif // DEBUG
     }
-    if (this->bulk_handle) HG_Bulk_free(this->bulk_handle);
-    if (this->handle) HG_Destroy(this->handle);
+    if (this->bulk_handle)
+        HG_Bulk_free(this->bulk_handle);
+    if (this->handle)
+        HG_Destroy(this->handle);
 
-// #ifdef DEBUG
-//         Log::log_message(LogLevel2, "(MercuryState) destroying bulk_handle");
-// #endif // DEBUG
-//
+    // #ifdef DEBUG
+    //         Log::log_message(LogLevel2, "(MercuryState) destroying bulk_handle");
+    // #endif // DEBUG
+    //
 }

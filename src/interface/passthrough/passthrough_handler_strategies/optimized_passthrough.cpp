@@ -101,16 +101,18 @@ CheckpointInfo* OptimizedPassthrough::check_and_return_checkpoint_info(int fd) {
 
 ssize_t OptimizedPassthrough::persist_checkpoint_data(
     CheckpointInfo* checkpoint_info,
-    void*           data,
-    size_t          size,
+    void**          buffers,
+    size_t*         sizes,
+    int             buffer_count,
     int             original_fd) {
 
-    LOG(LogLevel2, "(OptimizedPassthrough) Persistance request with size: [%d] from pid [%d] and path: %s", size, getpid(), checkpoint_info->path.c_str());
+    LOG(LogLevel2, "(OptimizedPassthrough) Persistance request with path: %s", checkpoint_info->path.c_str());
 
     return this->PassthroughStrategy::persistance_manager->persist(
         checkpoint_info,
-        data,
-        size,
+        buffers,
+        sizes,
+        buffer_count,
         original_fd);
 }
 
@@ -214,9 +216,9 @@ ssize_t OptimizedPassthrough::passthrough_write(int fd, const void* buf, size_t 
 
     if (checkpoint_info != NULL) {
 
-        LOG(LogLevel3, "(OptimizedPassthrough) persisting data from write")
+        LOG(LogLevel3, "(OptimizedPassthrough) persisting data from write");
 
-        ssize_t bytes_writen = this->persist_checkpoint_data(checkpoint_info, (void*)buf, count, fd);
+        ssize_t bytes_writen = this->persist_checkpoint_data(checkpoint_info, const_cast<void**>(&buf), &count, 1, fd);
 
 #ifdef DO_NATIVE_OPERATION
         ssize_t bytes_writen_native = ((libc_write_t)dlsym(RTLD_NEXT, "write"))(fd, buf, count);
@@ -242,25 +244,19 @@ ssize_t OptimizedPassthrough::passthrough_writev(int fd, const struct iovec* iov
         LOG(LogLevel3, "(OptimizedPassthrough) persisting data from writev")
 
         ssize_t bytes_writen = 0;
-        //
-        // size_t total_size = 0;
-        // for (int i = 0; i < iovcnt; i++) {
-        //     total_size += iov[i].iov_len;
-        // }
-        //
-        // char* checkpoint_data_buffer[total_size];
-        //
-        // size_t memory_offset = 0;
-        // for (int i = 0; i < iovcnt; i++) {
-        //     memcpy(checkpoint_data_buffer + memory_offset, (char*)iov[i].iov_base, iov[i].iov_len);
-        //     memory_offset += iov[i].iov_len;
-        // }
-        //
-        // bytes_writen = this->persist_checkpoint_data(checkpoint_info, checkpoint_data_buffer, total_size, fd);
+
+        void*  buffers[iovcnt];
+        size_t sizes[iovcnt];
 
         for (int i = 0; i < iovcnt; i++) {
-            bytes_writen += this->persist_checkpoint_data(checkpoint_info, iov[i].iov_base, iov[i].iov_len, fd);
+            sizes[i]   = iov[i].iov_len;
+            buffers[i] = iov[i].iov_base;
         }
+        bytes_writen = this->persist_checkpoint_data(checkpoint_info, buffers, sizes, iovcnt, fd);
+
+        // for (int i = 0; i < iovcnt; i++) {
+        //     bytes_writen += this->persist_checkpoint_data(checkpoint_info, iov[i].iov_base, iov[i].iov_len, fd);
+        // }
 
 #ifdef DO_NATIVE_OPERATION
         ssize_t bytes_writen_native = ((libc_writev_t)dlsym(RTLD_NEXT, "writev"))(fd, iov, iovcnt);
