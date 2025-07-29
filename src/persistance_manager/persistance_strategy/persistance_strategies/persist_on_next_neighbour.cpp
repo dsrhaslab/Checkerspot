@@ -1,6 +1,5 @@
 #include <arpa/inet.h>
 #include <cstdint>
-#include <cstdlib>
 #include <netinet/in.h>
 #include <sys/types.h>
 
@@ -18,8 +17,10 @@ int PersistOnNextNeighbour::close_checkpoint_fd(
 
     int next_worker_index = (self_worker_index + 1) % worker_vector.size();
 
+    Log::log_message(LogLevel2, "(PersistOnNextNeighbour) Sending close RPC to worker with ip: %s", worker_vector[next_worker_index]->worker_server_address.c_str());
+
     return close_fd_on_target_RPC->run_close_checkpoint_on_target_RPC(
-        worker_vector[next_worker_index]->worker_ip_address.c_str(),
+        worker_vector[next_worker_index]->worker_server_address.c_str(),
         original_fd,
         node_id);
 }
@@ -40,11 +41,11 @@ ssize_t PersistOnNextNeighbour::persist(
 #ifdef DEBUG
     Log::log_message(LogLevel1, "(PersistOnNextNeighbour) self_worker_index: %d", self_worker_index);
     Log::log_message(LogLevel1, "(PersistOnNextNeighbour) Sending data to next worker");
-    Log::log_message(LogLevel2, "(PersistOnNextNeighbour) Sending data to worker with ip: %s", worker_vector[next_worker_index]->worker_ip_address.c_str());
+    Log::log_message(LogLevel2, "(PersistOnNextNeighbour) Sending data to worker with ip: %s", worker_vector[next_worker_index]->worker_server_address.c_str());
 #endif // DEBUG
 
     return persistance_RPC->run_persistance_RPC(
-        worker_vector[next_worker_index]->worker_ip_address.c_str(),
+        worker_vector[next_worker_index]->worker_server_address.c_str(),
         checkpoint_info->path.c_str(),
         buffers,
         sizes,

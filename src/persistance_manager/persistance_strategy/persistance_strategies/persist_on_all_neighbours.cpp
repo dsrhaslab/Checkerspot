@@ -26,7 +26,7 @@ int PersistOnAllNeighbours::close_checkpoint_fd(
         }
 
         close_fd_on_target_RPC->run_close_checkpoint_on_target_RPC(
-            worker_vector[i]->worker_ip_address.c_str(),
+            worker_vector[i]->worker_client_address.c_str(),
             original_fd,
             node_id);
     }
@@ -74,11 +74,11 @@ ssize_t PersistOnAllNeighbours::persist(
             }
         } else {
 
-            LOG(LogLevel2, "sending data to worker with ip: %s", worker_vector[i]->worker_ip_address.c_str())
+            LOG(LogLevel2, "sending data to worker with ip: %s", worker_vector[i]->worker_server_address.c_str())
             LOG(LogLevel3, "checkpoint path: %s", checkpoint_info->path.c_str())
 
             ssize_t ret = persistance_RPC->run_persistance_RPC(
-                worker_vector[i]->worker_ip_address.c_str(),
+                worker_vector[i]->worker_server_address.c_str(),
                 checkpoint_info->path.c_str(),
                 buffers,
                 sizes,
