@@ -41,7 +41,7 @@ PersistanceManager::PersistanceManager() {
 
     if (!getenv("__IS_FIRST_PROCESS__")) {
 
-        std::string self_worker_ip           = this->workers[this->self_worker_index]->worker_ip_address;
+        std::string self_worker_ip           = this->workers[this->self_worker_index]->worker_server_address;
         this->server_mercury_engine          = new Mercury_Engine(self_worker_ip.c_str(), HG_TRUE);
         this->server_persistance_RPC         = new PersistanceRPC(this->server_mercury_engine);
         this->server_close_checkpoint_fd_RPC = new CloseFDOnTargetRPC(this->server_mercury_engine);
@@ -70,11 +70,13 @@ int PersistanceManager::close_checkpoint_fd(int original_fd) {
     LOG(LogLevel1, "(persistance manager) close_checkpoint_fd")
 
     if (!this->client_mercury_engine) {
-        this->client_mercury_engine = new Mercury_Engine("ofi+tcp", HG_FALSE);
+        this->client_mercury_engine = new Mercury_Engine(this->workers[this->self_worker_index]->worker_client_address.c_str(), HG_FALSE);
     }
     if (!this->client_close_checkpoint_fd_RPC) {
         this->client_close_checkpoint_fd_RPC = new CloseFDOnTargetRPC(this->client_mercury_engine);
     }
+
+    return 0;
 
     return this->persistanceStrategy->close_checkpoint_fd(
         this->client_close_checkpoint_fd_RPC,
@@ -92,7 +94,7 @@ ssize_t PersistanceManager::persist(
     int             original_fd) {
 
     if (!this->client_mercury_engine) {
-        this->client_mercury_engine = new Mercury_Engine("ofi+tcp", HG_FALSE);
+        this->client_mercury_engine = new Mercury_Engine(this->workers[this->self_worker_index]->worker_client_address.c_str(), HG_FALSE);
     }
     if (!this->client_persistance_RPC) {
         this->client_persistance_RPC = new PersistanceRPC(this->client_mercury_engine);
@@ -138,7 +140,12 @@ void PersistanceManager::initialize_workers() {
     std::string worker;
 
     while (getline(worker_stream, worker, separator)) {
-        this->workers.push_back(new Worker(worker));
+        int pos = worker.find(":");
+
+        std::string ip   = worker.substr(0, pos);
+        std::string port = worker.substr(pos + 1, worker.length());
+
+        this->workers.push_back(new Worker(ip, port));
     }
 
     this->self_worker_index = atoi(std::getenv("TASK_ID"));
@@ -153,10 +160,10 @@ void PersistanceManager::initialize_workers() {
     Log::log_message(LogLevel2, "worker vector size: %d", this->workers.size());
 
     for (auto worker : this->workers) {
-        Log::log_message(LogLevel3, "worker ip: %s", worker->worker_ip_address.c_str());
+        Log::log_message(LogLevel3, "worker ip: %s", worker->worker_server_address.c_str());
     }
 
-    Log::log_message(LogLevel3, "local ip address: %s", this->workers[this->self_worker_index]->worker_ip_address.c_str());
+    Log::log_message(LogLevel3, "local ip address: %s", this->workers[this->self_worker_index]->worker_server_address.c_str());
 
 #endif // DEBUG
 }
