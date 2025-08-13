@@ -9,13 +9,65 @@
 #include <dlfcn.h>
 #include <fcntl.h>
 #include <filesystem>
+#include <iostream>
+#include <map>
+#include <ostream>
 #include <stdio.h>
+#include <string>
 #include <sys/types.h>
+#include <utility>
 
 StorageHierarchy::StorageHierarchy() {
 }
 
 StorageHierarchy::~StorageHierarchy() {
+    LOG(LogLevel3, "(StorageHierarchy) Destructor")
+    this->flush_checkpoints();
+}
+
+int StorageHierarchy::flush_checkpoints() {
+
+    LOG(LogLevel3, "(StorageHierarchy) flushing checkpoint files")
+
+    for (auto checkpoint : this->checkpoints) {
+
+        std::string path = checkpoint.first;
+        size_t      size = checkpoint.second;
+
+        LOG(LogLevel3, "(StorageHierarchy) writting path: %s", checkpoint.first.c_str())
+        LOG(LogLevel3, "(StorageHierarchy) writting size: %lu", size)
+
+        void* buffer = malloc(size);
+
+        assert(buffer);
+
+        FILE* file_ptr_r = ((libc_fopen_t)dlsym(RTLD_NEXT, "fopen"))(path.c_str(), "r");
+
+        if (!file_ptr_r) {
+            std::cerr << path << std::endl;
+            perror("file pointer for reading");
+        }
+
+        assert(fread(buffer, 1, size, file_ptr_r) > 0);
+
+        fclose(file_ptr_r);
+
+        std::filesystem::path prefix{"/projects/I20240002/goncalosousa/llm_training/checkpoints_pfs/"};
+        std::filesystem::path filename{path};
+        std::filesystem::path full_path = prefix / filename.filename();
+
+        FILE* file_ptr_w = ((libc_fopen_t)dlsym(RTLD_NEXT, "fopen"))(full_path.c_str(), "w");
+
+        assert(file_ptr_w);
+
+        assert(fwrite(buffer, 1, size, file_ptr_w) > 0);
+
+        fclose(file_ptr_w);
+
+        free(buffer);
+    }
+
+    return 0;
 }
 
 std::filesystem::path StorageHierarchy::get_checkpoint_local_disk_path(const char* path) {
@@ -84,7 +136,7 @@ ssize_t StorageHierarchy::store(MercuryState* mercury_state) {
     return bytes_writen;
 }
 
-ssize_t StorageHierarchy::save_data(void** buffers, size_t* sizes, int buffer_count, int node_local_fd) {
+ssize_t StorageHierarchy::save_data(void** buffers, size_t* sizes, int buffer_count, int node_local_fd, const std::string& path) {
 
     // ssize_t bytes_writen = ((libc_write_t)dlsym(RTLD_NEXT, "write"))(
     //     node_local_fd,
@@ -93,11 +145,11 @@ ssize_t StorageHierarchy::save_data(void** buffers, size_t* sizes, int buffer_co
 
     LOG(LogLevel3, "(StorageHierarchy) save data called with buffer_count: %d", buffer_count)
 
-    #ifdef DEBUG
-        for(int i = 0; i < buffer_count; i++){
-            Log::log_message(LogLevel3, "size of buffer: %d is: %zu", i, sizes[i]);
-        }
-    #endif //DEBUG
+#ifdef DEBUG
+    for (int i = 0; i < buffer_count; i++) {
+        Log::log_message(LogLevel3, "size of buffer: %d is: %zu", i, sizes[i]);
+    }
+#endif // DEBUG
 
     struct iovec iov[buffer_count];
 
@@ -115,6 +167,11 @@ ssize_t StorageHierarchy::save_data(void** buffers, size_t* sizes, int buffer_co
 
     LOG(LogLevel3, "(StorageHierarchy) Writen with return value: [%d]", bytes_writen)
 
+    LOG(LogLevel3, "(StorageHierarchy) adding bytes_writen: %lu to checkpoint map with size: %d", bytes_writen, this->checkpoints.size())
+
+    // this->checkpoints.insert_or_assign(path, );
+    this->checkpoints[path] += bytes_writen;
+
     return bytes_writen;
 }
 
@@ -129,12 +186,14 @@ ssize_t StorageHierarchy::store(void** buffers, size_t* sizes, int buffer_count,
 
     int node_local_fd;
 
+    std::string path{get_checkpoint_local_disk_path(original_path)};
+
     auto open_checkpoint_map_element = this->open_checkpoints_map.find(checkpoint_id);
 
     if (open_checkpoint_map_element == this->open_checkpoints_map.end()) {
 
         node_local_fd = ((libc_open_variadic_t)dlsym(RTLD_NEXT, "open"))(
-            get_checkpoint_local_disk_path(original_path).c_str(),
+            path.c_str(),
             flags,
             0644);
 
@@ -149,7 +208,7 @@ ssize_t StorageHierarchy::store(void** buffers, size_t* sizes, int buffer_count,
 
         LOG(LogLevel3, "(StorageHierarchy) using opened fd: [%d]", node_local_fd)
     }
-    return this->save_data(buffers, sizes, buffer_count, node_local_fd);
+    return this->save_data(buffers, sizes, buffer_count, node_local_fd, path);
 }
 
 ssize_t StorageHierarchy::store(void** buffers, size_t* sizes, int buffer_count, int original_fd, int node_id, const char* original_path, const char* mode) {
@@ -160,12 +219,16 @@ ssize_t StorageHierarchy::store(void** buffers, size_t* sizes, int buffer_count,
 
     int node_local_fd;
 
+    std::string path{get_checkpoint_local_disk_path(original_path)};
+
+    LOG(LogLevel2, "(StorageHierarchy) local path: %s", path.c_str());
+
     auto open_checkpoint_map_element = this->open_checkpoints_map.find(checkpoint_id);
 
     if (open_checkpoint_map_element == this->open_checkpoints_map.end()) {
 
         FILE* file_stream = ((libc_fopen64_t)dlsym(RTLD_NEXT, "fopen64"))(
-            get_checkpoint_local_disk_path(original_path).c_str(),
+            path.c_str(),
             mode);
 
         node_local_fd = fileno(file_stream);
@@ -180,5 +243,5 @@ ssize_t StorageHierarchy::store(void** buffers, size_t* sizes, int buffer_count,
         LOG(LogLevel3, "(StorageHierarchy) using opened fd: [%d]", node_local_fd)
     }
 
-    return this->save_data(buffers, sizes, buffer_count, node_local_fd);
+    return this->save_data(buffers, sizes, buffer_count, node_local_fd, path);
 }

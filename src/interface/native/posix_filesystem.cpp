@@ -16,6 +16,7 @@
 #include "src/interface/passthrough/passthrough_handler_strategies/optimized_passthrough.h"
 #include "src/interface/passthrough/passthrough_handler_strategy.h"
 #include "src/logging/logger.h"
+#include "src/storage_hierarchy/storage_hierarchy.h"
 
 #include "src/interface/passthrough/passthrough_handler_strategies/simple_passthrough.h"
 
@@ -39,8 +40,6 @@ static __attribute__((destructor)) void destroy_method() {
 #ifdef DEBUG
     Log::log_message(LogLevel1, "Destructor");
 #endif // DEBUG
-    // sleep(10);
-    // delete passthrough;
 }
 
 int open(const char* path, int flags, ...) {

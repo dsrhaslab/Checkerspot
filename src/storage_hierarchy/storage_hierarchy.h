@@ -1,6 +1,9 @@
+#include <cstddef>
 #include <filesystem>
 #include <map>
+#include <string>
 #include <sys/types.h>
+#include <utility>
 
 #include "src/mercury/mercury_state.h"
 #include "target_checkpoint_id/target_checkpoint_id.h"
@@ -32,6 +35,9 @@ class StorageHierarchy {
     // associates pair {original_fd, node_id} with fd of checkpoint file on target node
     std::map<TargetCheckpointId, int, TargetCheckpointIdCompare> open_checkpoints_map;
 
+    // std::map<std::string, size_t> checkpoints;
+    std::map<std::string, size_t> checkpoints;
+
     ssize_t store(MercuryState* mercury_state);
     ssize_t store(
         void**      buffers,
@@ -52,10 +58,12 @@ class StorageHierarchy {
 
     int close_checkpoint_fd(int original_fd, int node_id);
 
+    int flush_checkpoints();
+
   private:
     StorageHierarchy();
 
-    ssize_t               save_data(void** buffers, size_t* sizes, int buffer_count, int node_local_fd);
+    ssize_t               save_data(void** buffers, size_t* sizes, int buffer_count, int node_local_fd, const std::string& path);
     std::filesystem::path get_checkpoint_local_disk_path(const char* original_path);
 
     StorageHierarchy(const StorageHierarchy&) = delete;

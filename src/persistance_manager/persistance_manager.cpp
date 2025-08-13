@@ -28,11 +28,6 @@
 #include "src/mercury/persistance_RPC.h"
 #include "src/persistance_manager/persistance_strategy/persistance_strategy.h"
 
-struct args {
-    PersistanceRPC* persistance_RPC;
-    const char*     worker_ip_address;
-};
-
 PersistanceManager::PersistanceManager() {
 
     LOG(LogLevel2, "PersistanceManager constructor")
@@ -75,8 +70,6 @@ int PersistanceManager::close_checkpoint_fd(int original_fd) {
     if (!this->client_close_checkpoint_fd_RPC) {
         this->client_close_checkpoint_fd_RPC = new CloseFDOnTargetRPC(this->client_mercury_engine);
     }
-
-    return 0;
 
     return this->persistanceStrategy->close_checkpoint_fd(
         this->client_close_checkpoint_fd_RPC,

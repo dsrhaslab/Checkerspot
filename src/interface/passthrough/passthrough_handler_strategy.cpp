@@ -5,6 +5,7 @@
 #include "src/persistance_manager/persistance_strategy/persistance_strategies/persist_on_next_neighbour.h"
 #include "src/persistance_manager/persistance_strategy/persistance_strategies/persist_on_self.h"
 #include "src/persistance_manager/persistance_strategy/persistance_strategies/persist_pfs.h"
+#include "src/storage_hierarchy/storage_hierarchy.h"
 #include <cassert>
 #include <string>
 
@@ -53,5 +54,6 @@ PassthroughStrategy::PassthroughStrategy() {
 }
 
 PassthroughStrategy::~PassthroughStrategy() {
+    StorageHierarchy::getInstance().flush_checkpoints();
     delete this->persistance_manager;
 }
