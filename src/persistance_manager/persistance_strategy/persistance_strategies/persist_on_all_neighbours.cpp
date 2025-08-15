@@ -1,16 +1,14 @@
-#include "src/checkpoint_info/checkpoint_info.h"
-#include "src/mercury/close_fd_on_target_RPC.h"
-#include "src/storage_hierarchy/storage_hierarchy.h"
 #include <arpa/inet.h>
 #include <cstdlib>
 #include <netinet/in.h>
 #include <sys/types.h>
 
-#define SERVER_PORT 2000
-
 #include "persist_on_all_neighbours.h"
 #include "src/logging/logger.h"
 #include "src/worker/worker.h"
+#include "src/checkpoint_info/checkpoint_info.h"
+#include "src/mercury/close_fd_on_target_RPC.h"
+#include "src/storage_hierarchy/storage_hierarchy.h"
 
 int PersistOnAllNeighbours::close_checkpoint_fd(
     CloseFDOnTargetRPC*   close_fd_on_target_RPC,
@@ -26,7 +24,7 @@ int PersistOnAllNeighbours::close_checkpoint_fd(
         }
 
         close_fd_on_target_RPC->run_close_checkpoint_on_target_RPC(
-            worker_vector[i]->worker_client_address.c_str(),
+            worker_vector[i]->worker_server_address.c_str(),
             original_fd,
             node_id);
     }

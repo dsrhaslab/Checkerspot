@@ -2,7 +2,6 @@
 #include "src/checkpoint_info/checkpoint_info.h"
 #include "src/interface/headers.h"
 #include "src/logging/logger.h"
-#include "src/mercury/mercury_state.h"
 #include <cassert>
 #include <cstddef>
 #include <cstdio>
@@ -106,31 +105,40 @@ StorageHierarchy& StorageHierarchy::getInstance() {
     return instance;
 }
 
-ssize_t StorageHierarchy::store(MercuryState* mercury_state) {
+ssize_t StorageHierarchy::store(
+    void**        buffers,
+    size_t*       sizes,
+    int           buffer_count,
+    int           original_fd,
+    int           node_id,
+    const char*   original_path,
+    int           flags,
+    const char*   mode,
+    OperationType optype) {
 
     ssize_t bytes_writen = -1;
 
-    if (mercury_state->optype == FOPEN) {
+    if (optype == FOPEN) {
 
         bytes_writen = this->store(
-            &mercury_state->buffer,
-            &mercury_state->size,
-            1,
-            mercury_state->original_fd,
-            mercury_state->node_id,
-            mercury_state->path,
-            mercury_state->mode);
+            buffers,
+            sizes,
+            buffer_count,
+            original_fd,
+            node_id,
+            original_path,
+            mode);
 
-    } else if (mercury_state->optype == OPEN) {
+    } else if (optype == OPEN) {
 
         bytes_writen = this->store(
-            &mercury_state->buffer,
-            &mercury_state->size,
-            1,
-            mercury_state->original_fd,
-            mercury_state->node_id,
-            mercury_state->path,
-            mercury_state->flags);
+            buffers,
+            sizes,
+            buffer_count,
+            original_fd,
+            node_id,
+            original_path,
+            flags);
     }
 
     return bytes_writen;

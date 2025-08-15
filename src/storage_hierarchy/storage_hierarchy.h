@@ -3,9 +3,8 @@
 #include <map>
 #include <string>
 #include <sys/types.h>
-#include <utility>
 
-#include "src/mercury/mercury_state.h"
+#include "src/checkpoint_info/checkpoint_info.h"
 #include "target_checkpoint_id/target_checkpoint_id.h"
 
 // https://stackoverflow.com/a/6450579
@@ -38,7 +37,17 @@ class StorageHierarchy {
     // std::map<std::string, size_t> checkpoints;
     std::map<std::string, size_t> checkpoints;
 
-    ssize_t store(MercuryState* mercury_state);
+    ssize_t store(
+        void**        buffers,
+        size_t*       sizes,
+        int           buffer_count,
+        int           original_fd,
+        int           node_id,
+        const char*   original_path,
+        int           flags,
+        const char*   mode,
+        OperationType optype);
+
     ssize_t store(
         void**      buffers,
         size_t*     sizes,

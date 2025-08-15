@@ -41,7 +41,6 @@ add_library(${CMAKE_PROJECT_NAME} SHARED
     src/persistance_manager/persistance_strategy/persistance_strategies/persist_on_self.cpp
     src/persistance_manager/persistance_strategy/persistance_strategies/persist_pfs.cpp
     src/mercury/mercury_engine.cpp
-    src/mercury/mercury_state.cpp
     src/storage_hierarchy/storage_hierarchy.cpp
     src/storage_hierarchy/target_checkpoint_id/target_checkpoint_id.cpp
     src/mercury/persistance_RPC.cpp
