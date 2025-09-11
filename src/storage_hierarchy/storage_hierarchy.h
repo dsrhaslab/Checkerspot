@@ -17,8 +17,7 @@ struct TargetCheckpointIdCompare {
         if (id_1.node_id == id_2.node_id) {
             return id_1.original_fd < id_2.original_fd;
         } else {
-            return id_1.node_id < id_2.node_id;
-        }
+            return id_1.node_id < id_2.node_id; }
     }
 };
 
@@ -31,12 +30,6 @@ class StorageHierarchy {
 
     ~StorageHierarchy();
 
-    // associates pair {original_fd, node_id} with fd of checkpoint file on target node
-    std::map<TargetCheckpointId, int, TargetCheckpointIdCompare> open_checkpoints_map;
-
-    // std::map<std::string, size_t> checkpoints;
-    std::map<std::string, size_t> checkpoints;
-
     ssize_t store(
         void**        buffers,
         size_t*       sizes,
@@ -47,6 +40,20 @@ class StorageHierarchy {
         int           flags,
         const char*   mode,
         OperationType optype);
+
+    int close_checkpoint_fd(int original_fd, int node_id);
+
+  private:
+    StorageHierarchy();
+
+    // associates pair {original_fd, node_id} with fd of checkpoint file on target node
+    std::map<TargetCheckpointId, int, TargetCheckpointIdCompare> open_checkpoints_map;
+
+    // std::map<std::string, size_t> checkpoints;
+    std::map<std::string, size_t> checkpoints;
+
+    int flush_checkpoints_separate();
+    int flush_checkpoints_bulk();
 
     ssize_t store(
         void**      buffers,
@@ -65,14 +72,13 @@ class StorageHierarchy {
         const char* original_path,
         int         flags);
 
-    int close_checkpoint_fd(int original_fd, int node_id);
-
-    int flush_checkpoints();
-
-  private:
-    StorageHierarchy();
-
-    ssize_t               save_data(void** buffers, size_t* sizes, int buffer_count, int node_local_fd, const std::string& path);
+    ssize_t               save_data(
+        void** buffers,
+        size_t* sizes,
+        int buffer_count,
+        int node_local_fd,
+        const std::string& path
+    );
     std::filesystem::path get_checkpoint_local_disk_path(const char* original_path);
 
     StorageHierarchy(const StorageHierarchy&) = delete;

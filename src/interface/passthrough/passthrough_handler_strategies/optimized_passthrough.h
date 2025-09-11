@@ -5,7 +5,6 @@
 #include <fcntl.h>
 #include <map>
 #include <mutex>
-#include <set>
 #include <shared_mutex>
 
 #ifndef __OPTIMIZED_PASSTHROUGH__
@@ -40,7 +39,6 @@ class OptimizedPassthrough : public PassthroughStrategy {
 
   private:
     const char*                    pattern;
-    std::set<int>                  checkpoint_file_fd_set;
     std::map<int, CheckpointInfo*> checkpoint_info_map;
 
     CheckpointInfo* check_and_return_checkpoint_info(int fd);

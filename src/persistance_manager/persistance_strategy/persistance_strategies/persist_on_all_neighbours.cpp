@@ -4,22 +4,21 @@
 #include <sys/types.h>
 
 #include "persist_on_all_neighbours.h"
-#include "src/logging/logger.h"
-#include "src/worker/worker.h"
 #include "src/checkpoint_info/checkpoint_info.h"
+#include "src/logging/logger.h"
 #include "src/mercury/close_fd_on_target_RPC.h"
 #include "src/storage_hierarchy/storage_hierarchy.h"
+#include "src/worker/worker.h"
 
 int PersistOnAllNeighbours::close_checkpoint_fd(
     CloseFDOnTargetRPC*   close_fd_on_target_RPC,
     std::vector<Worker*>& worker_vector,
-    uint                  self_worker_index,
     int                   original_fd,
     int                   node_id) {
 
     for (uint i = 0; i < worker_vector.size(); i++) {
 
-        if (i == self_worker_index) {
+        if (i == node_id) {
             continue;
         }
 
@@ -34,7 +33,6 @@ int PersistOnAllNeighbours::close_checkpoint_fd(
 ssize_t PersistOnAllNeighbours::persist(
     PersistanceRPC*       persistance_RPC,
     std::vector<Worker*>& worker_vector,
-    uint                  self_worker_index,
     CheckpointInfo*       checkpoint_info,
     void**                buffers,
     size_t*               sizes,
@@ -50,26 +48,17 @@ ssize_t PersistOnAllNeighbours::persist(
 
     for (uint i = 0; i < worker_vector.size(); i++) {
 
-        if (i == self_worker_index) {
-            if (checkpoint_info->operation == FOPEN) {
-                bytes_writen = StorageHierarchy::getInstance().store(
-                    buffers,
-                    sizes,
-                    buffer_count,
-                    original_fd,
-                    node_id,
-                    checkpoint_info->path.c_str(),
-                    checkpoint_info->mode.c_str());
-            } else if (checkpoint_info->operation == OPEN) {
-                bytes_writen = StorageHierarchy::getInstance().store(
-                    buffers,
-                    sizes,
-                    buffer_count,
-                    original_fd,
-                    node_id,
-                    checkpoint_info->path.c_str(),
-                    checkpoint_info->flags);
-            }
+        if (i == node_id) {
+            bytes_writen = StorageHierarchy::getInstance().store(
+                buffers,
+                sizes,
+                buffer_count,
+                original_fd,
+                node_id,
+                checkpoint_info->path.c_str(),
+                checkpoint_info->flags,
+                checkpoint_info->mode.c_str(),
+                checkpoint_info->operation);
         } else {
 
             LOG(LogLevel2, "sending data to worker with ip: %s", worker_vector[i]->worker_server_address.c_str())

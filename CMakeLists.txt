@@ -40,12 +40,17 @@ add_library(${CMAKE_PROJECT_NAME} SHARED
     src/persistance_manager/persistance_strategy/persistance_strategies/persist_on_next_neighbour.cpp
     src/persistance_manager/persistance_strategy/persistance_strategies/persist_on_self.cpp
     src/persistance_manager/persistance_strategy/persistance_strategies/persist_pfs.cpp
+    src/persistance_manager/persistance_strategy/persistance_strategies/sharded_persist.cpp
     src/mercury/mercury_engine.cpp
     src/storage_hierarchy/storage_hierarchy.cpp
     src/storage_hierarchy/target_checkpoint_id/target_checkpoint_id.cpp
     src/mercury/persistance_RPC.cpp
     src/mercury/close_fd_on_target_RPC.cpp
     src/checkpoint_info/checkpoint_info.cpp
+)
+
+add_executable(separate_shards
+    src/utils/separate_shards.cpp
 )
 
 find_package(

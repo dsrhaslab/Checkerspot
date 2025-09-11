@@ -11,11 +11,10 @@
 int PersistOnNextNeighbour::close_checkpoint_fd(
     CloseFDOnTargetRPC*   close_fd_on_target_RPC,
     std::vector<Worker*>& worker_vector,
-    uint                  self_worker_index,
     int                   original_fd,
     int                   node_id) {
 
-    int next_worker_index = (self_worker_index + 1) % worker_vector.size();
+    int next_worker_index = (node_id + 1) % worker_vector.size();
 
     Log::log_message(LogLevel2, "(PersistOnNextNeighbour) Sending close RPC to worker with ip: %s", worker_vector[next_worker_index]->worker_server_address.c_str());
 
@@ -28,7 +27,6 @@ int PersistOnNextNeighbour::close_checkpoint_fd(
 ssize_t PersistOnNextNeighbour::persist(
     PersistanceRPC*       persistance_RPC,
     std::vector<Worker*>& worker_vector,
-    uint                  self_worker_index,
     CheckpointInfo*       checkpoint_info,
     void**                buffers,
     uint64_t*             sizes,
@@ -36,10 +34,10 @@ ssize_t PersistOnNextNeighbour::persist(
     int                   original_fd,
     int                   node_id) {
 
-    int next_worker_index = (self_worker_index + 1) % worker_vector.size();
+    int next_worker_index = (node_id + 1) % worker_vector.size();
 
 #ifdef DEBUG
-    Log::log_message(LogLevel1, "(PersistOnNextNeighbour) self_worker_index: %d", self_worker_index);
+    Log::log_message(LogLevel1, "(PersistOnNextNeighbour) self_worker_index: %d", node_id);
     Log::log_message(LogLevel1, "(PersistOnNextNeighbour) Sending data to next worker");
     Log::log_message(LogLevel2, "(PersistOnNextNeighbour) Sending data to worker with ip: %s", worker_vector[next_worker_index]->worker_server_address.c_str());
 #endif // DEBUG

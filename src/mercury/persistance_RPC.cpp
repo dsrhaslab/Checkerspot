@@ -28,7 +28,7 @@ struct persistance_request_args_t {
     int       buffer_count;
 };
 
-struct bulk_transfer_args {
+struct bulk_transfer_args_t {
     hg_handle_t       handle;
     hg_bulk_t         bulk_handle;
     void*             buffer;
@@ -69,6 +69,7 @@ ssize_t PersistanceRPC::run_persistance_RPC(
     int32_t           flags,
     hg_const_string_t mode,
     OperationType     optype,
+    off_t             offset,
     bool              is_synchronous) {
 
 #ifdef DEBUG
@@ -209,25 +210,25 @@ hg_return_t PersistanceRPC::persistance_RPC(hg_handle_t handle) {
 
     LOG(LogLevel3, "(PersistanceRPC) created bulk_handle")
 
-    struct bulk_transfer_args* bulk_transfer_args_ptr;
-    bulk_transfer_args_ptr = (bulk_transfer_args*)malloc(sizeof(bulk_transfer_args));
+    struct bulk_transfer_args_t* bulk_transfer_args;
+    bulk_transfer_args = (bulk_transfer_args_t*)malloc(sizeof(bulk_transfer_args_t));
 
-    bulk_transfer_args_ptr->handle      = handle;
-    bulk_transfer_args_ptr->bulk_handle = bulk_handle;
-    bulk_transfer_args_ptr->buffer      = buffer;
-    bulk_transfer_args_ptr->size        = in.size;
-    bulk_transfer_args_ptr->path        = in.file_path;
-    bulk_transfer_args_ptr->original_fd = in.original_fd;
-    bulk_transfer_args_ptr->node_id     = in.node_id;
-    bulk_transfer_args_ptr->flags       = in.flags;
-    bulk_transfer_args_ptr->mode        = in.mode;
-    bulk_transfer_args_ptr->optype      = in.optype;
+    bulk_transfer_args->handle      = handle;
+    bulk_transfer_args->bulk_handle = bulk_handle;
+    bulk_transfer_args->buffer      = buffer;
+    bulk_transfer_args->size        = in.size;
+    bulk_transfer_args->path        = in.file_path;
+    bulk_transfer_args->original_fd = in.original_fd;
+    bulk_transfer_args->node_id     = in.node_id;
+    bulk_transfer_args->flags       = in.flags;
+    bulk_transfer_args->mode        = in.mode;
+    bulk_transfer_args->optype      = in.optype;
 
     /* initiate bulk transfer from client to server */
     ret = HG_Bulk_transfer(
         hgi->context,
         PersistanceRPC::bulk_transfer_completed_callback,
-        bulk_transfer_args_ptr,
+        bulk_transfer_args,
         HG_BULK_PULL,
         hgi->addr,
         in.bulk_handle,
@@ -278,7 +279,9 @@ hg_return_t PersistanceRPC::persistance_request_completed_callback(const struct 
     HG_Destroy(info->info.forward.handle);
     free(args);
 
-    pthread_cond_signal(&done_cond);
+    if (!args->is_asynch) {
+        pthread_cond_signal(&done_cond);
+    }
 
     return HG_SUCCESS;
 }
@@ -288,7 +291,7 @@ hg_return_t PersistanceRPC::bulk_transfer_completed_callback(const struct hg_cb_
 
     LOG(LogLevel1, "(PersistanceRPC) getting state")
 
-    struct bulk_transfer_args* args = (bulk_transfer_args*)info->arg;
+    struct bulk_transfer_args_t* args = (bulk_transfer_args_t*)info->arg;
 
     LOG(LogLevel1, "(PersistanceRPC) received bulk transfer with size: %d", args->size)
 

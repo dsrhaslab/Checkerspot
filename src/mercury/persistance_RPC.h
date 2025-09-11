@@ -5,7 +5,6 @@
 #include "src/mercury/mercury_engine.h"
 
 #include <cstdint>
-#include <cstdlib>
 #include <mercury.h>
 #include <mercury_config.h>
 #include <mercury_core_types.h>
@@ -15,8 +14,9 @@
 #include <sys/types.h>
 
 MERCURY_GEN_PROC(persistance_rpc_out_t, ((int32_t)(bytes_writen)))
-MERCURY_GEN_PROC(persistance_rpc_in_t,
-                 ((uint64_t)(size))((hg_const_string_t)(file_path))((int32_t)(original_fd))((int32_t)(node_id))((int32_t)(flags))((hg_const_string_t)(mode))((int32_t)(optype))((hg_bulk_t)(bulk_handle)))
+MERCURY_GEN_PROC(
+    persistance_rpc_in_t,
+    ((uint64_t)(size))((hg_const_string_t)(file_path))((int32_t)(original_fd))((int32_t)(node_id))((int32_t)(flags))((hg_const_string_t)(mode))((int32_t)(optype))((hg_bulk_t)(bulk_handle)))
 
 class PersistanceRPC {
   public:
@@ -34,6 +34,7 @@ class PersistanceRPC {
         int32_t           flags,
         hg_const_string_t mode,
         OperationType     optype,
+        off_t             offset         = 0,
         bool              is_synchronous = true);
 
   private:

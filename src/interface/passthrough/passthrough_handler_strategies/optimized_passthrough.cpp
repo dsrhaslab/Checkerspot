@@ -9,7 +9,6 @@
 #include <map>
 #include <mercury_config.h>
 #include <mercury_types.h>
-#include <set>
 #include <string>
 #include <sys/types.h>
 #include <unistd.h>
@@ -23,15 +22,12 @@
 #include "src/logging/logger.h"
 #include "src/persistance_manager/persistance_manager.h"
 
-int mercury_has_started = 0;
-
 OptimizedPassthrough::OptimizedPassthrough() {
 
     assert(getenv("CHECKPOINT_PATTERN"));
     this->pattern = getenv("CHECKPOINT_PATTERN");
 
-    this->checkpoint_file_fd_set = std::set<int>();
-    this->checkpoint_info_map    = std::map<int, CheckpointInfo*>();
+    this->checkpoint_info_map = std::map<int, CheckpointInfo*>();
 }
 
 OptimizedPassthrough::~OptimizedPassthrough() {}
@@ -40,53 +36,47 @@ int OptimizedPassthrough::close_fd(int fd) {
 
     LOG(LogLevel2, "(OptimizedPassthrough) close_fd called")
 
-    int number_of_removed_elements = 0;
+    bool            found_checkpoint;
+    CheckpointInfo* checkpoint_info;
+
+    {
+        ReadLock lock(this->mutex);
+
+        auto checkpoint_info_it = this->checkpoint_info_map.find(fd);
+
+        found_checkpoint = checkpoint_info_it != this->checkpoint_info_map.end();
+
+        if (found_checkpoint) {
+            LOG(LogLevel3, "(OptimizedPassthrough) fd in checkpoint_info_map")
+            checkpoint_info = checkpoint_info_it->second;
+        } else {
+            LOG(LogLevel3, "(OptimizedPassthrough) fd not in checkpoint_info_map")
+        }
+    }
 
     {
         WriteLock lock(this->mutex);
 
-        LOG(LogLevel3, "(OptimizedPassthrough) erasing fd: %d from set", fd)
-
-        number_of_removed_elements = this->checkpoint_file_fd_set.erase(fd);
-
-        LOG(LogLevel3, "(OptimizedPassthrough) erased %d elements from checkpoint_file_fd_set", number_of_removed_elements)
-
-        if (number_of_removed_elements > 0) {
-
-            auto checkpoint_info_it = this->checkpoint_info_map.find(fd);
-
-            if (checkpoint_info_it == this->checkpoint_info_map.end()) {
-
-                LOG(LogLevel3, "(OptimizedPassthrough) fd not in checkpoint_info_map")
-
-            } else {
-
-                LOG(LogLevel3, "(OptimizedPassthrough) fd in checkpoint_info_map")
-
-                CheckpointInfo* checkpoint_info = checkpoint_info_it->second;
-                delete checkpoint_info;
-            }
-
+        if (found_checkpoint) {
+            delete checkpoint_info;
             this->checkpoint_info_map.erase(fd);
         }
     }
 
-    if (number_of_removed_elements > 0) {
+    if (found_checkpoint) {
         this->persistance_manager->close_checkpoint_fd(fd);
     }
 
-    return number_of_removed_elements;
+    return 0;
 }
 
 CheckpointInfo* OptimizedPassthrough::check_and_return_checkpoint_info(int fd) {
 
     ReadLock lock(this->mutex);
 
-    LOG(LogLevel2, "(OptimizedPassthrough) looking for fd: %d in set of size: %d", fd, this->checkpoint_file_fd_set.size())
+    LOG(LogLevel2, "(OptimizedPassthrough) looking for fd: %d in set of size: %d", fd, this->checkpoint_info_map.size())
 
-    bool fd_is_checkpoint = this->checkpoint_file_fd_set.find(fd) != this->checkpoint_file_fd_set.end();
-
-    if (fd_is_checkpoint) {
+    if (this->checkpoint_info_map.find(fd) != this->checkpoint_info_map.end()) {
 
         LOG(LogLevel2, "(OptimizedPassthrough) found fd: %d in set", fd)
 
@@ -126,13 +116,12 @@ void OptimizedPassthrough::check_and_assign_checkpoint_fd(CheckpointInfo* checkp
         LOG(LogLevel3, "(OptimizedPassthrough) inserting into fd: %d set", fd) {
             WriteLock lock(this->mutex);
 
-            this->checkpoint_file_fd_set.insert(fd);
             this->checkpoint_info_map.insert({
                 fd,
                 checkpoint_info,
             });
         }
-        LOG(LogLevel3, "(OptimizedPassthrough) checkpoint_file_fd_set size: [%d]", this->checkpoint_file_fd_set.size());
+        LOG(LogLevel3, "(OptimizedPassthrough) checkpoint_file_fd_set size: [%d]", this->checkpoint_info_map.size());
 
     }
 #ifdef DEBUG

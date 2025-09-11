@@ -5,6 +5,7 @@
 #include "src/persistance_manager/persistance_strategy/persistance_strategies/persist_on_next_neighbour.h"
 #include "src/persistance_manager/persistance_strategy/persistance_strategies/persist_on_self.h"
 #include "src/persistance_manager/persistance_strategy/persistance_strategies/persist_pfs.h"
+#include "src/persistance_manager/persistance_strategy/persistance_strategies/sharded_persist.h"
 #include "src/storage_hierarchy/storage_hierarchy.h"
 #include <cassert>
 #include <string>
@@ -40,6 +41,10 @@ PassthroughStrategy::PassthroughStrategy() {
 
         LOG(LogLevel1, "(PassthroughStrategy) setting strategy to persist on slef(NLS)")
         this->persistance_manager->setPersistanceStrategy(std::make_unique<PersistOnSelf>());
+    } else if (persistance_option == "sharded_persist") {
+
+        LOG(LogLevel1, "(PassthroughStrategy) setting strategy to sharded persist")
+        this->persistance_manager->setPersistanceStrategy(std::make_unique<ShardedPersist>());
 
     } else {
 
@@ -54,6 +59,5 @@ PassthroughStrategy::PassthroughStrategy() {
 }
 
 PassthroughStrategy::~PassthroughStrategy() {
-    StorageHierarchy::getInstance().flush_checkpoints();
     delete this->persistance_manager;
 }

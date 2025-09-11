@@ -41,7 +41,7 @@ PersistanceManager::PersistanceManager() {
         this->server_persistance_RPC         = new PersistanceRPC(this->server_mercury_engine);
         this->server_close_checkpoint_fd_RPC = new CloseFDOnTargetRPC(this->server_mercury_engine);
 
-        setenv("__IS_FIRST_PROCESS__", "YES", 0);
+        setenv("__IS_FIRST_PROCESS__", "YES", 1);
     }
 }
 
@@ -74,7 +74,6 @@ int PersistanceManager::close_checkpoint_fd(int original_fd) {
     return this->persistanceStrategy->close_checkpoint_fd(
         this->client_close_checkpoint_fd_RPC,
         this->workers,
-        this->self_worker_index,
         original_fd,
         this->self_worker_index);
 }
@@ -95,10 +94,10 @@ ssize_t PersistanceManager::persist(
 
     assert(this->persistanceStrategy);
 
+    //TODO remove redundancy in self_worker_index
     return this->persistanceStrategy->persist(
         this->client_persistance_RPC,
         this->workers,
-        this->self_worker_index,
         checkpoint_info,
         data,
         sizes,
