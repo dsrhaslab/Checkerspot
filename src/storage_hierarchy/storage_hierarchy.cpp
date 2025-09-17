@@ -26,13 +26,14 @@ StorageHierarchy::StorageHierarchy() {
 StorageHierarchy::~StorageHierarchy() {
     LOG(LogLevel3, "(StorageHierarchy) Destructor")
     this->flush_checkpoints_bulk();
+    this->flush_checkpoints_separate();
 }
 
 int StorageHierarchy::flush_checkpoints_bulk() {
 
-    char* self_noded_id = getenv("TASK_ID");
-
     LOG(LogLevel3, "(StorageHierarchy) flushing checkpoint files (bulk)")
+
+    char* self_noded_id = getenv("TASK_ID");
 
     size_t maximum_size = 0;
     size_t total_size   = 0;
@@ -40,6 +41,11 @@ int StorageHierarchy::flush_checkpoints_bulk() {
     for (auto checkpoint : this->checkpoints) {
 
         size_t size = checkpoint.second.first;
+
+        #ifdef DEBUG
+            Log::log_message(LogLevel1, "(StorageHierarchy) flushing, checkpoint_name: %s", checkpoint.first.c_str());
+            Log::log_message(LogLevel1, "(StorageHierarchy) flushing, checkpoint size: %lu", checkpoint.second.first);
+        #endif //DEBUG
 
         total_size += size;
 
@@ -50,8 +56,11 @@ int StorageHierarchy::flush_checkpoints_bulk() {
             maximum_size = size;
         }
     }
+
     // allocate size for the total_size and the name size and data size for each checkpoint
     total_size += sizeof(size_t) * (1 + 2 * this->checkpoints.size());
+    // allocate space for shards
+    total_size += sizeof(int) * (this->checkpoints.size());
 
     LOG(LogLevel1, "total_size: %d", total_size)
 
@@ -97,12 +106,18 @@ int StorageHierarchy::flush_checkpoints_bulk() {
 
         int fd_reading = ((libc_open_t)dlsym(RTLD_NEXT, "open"))(checkpoint.first.c_str(), O_RDONLY);
 
-        read(fd_reading, buffer_reading, checkpoint.second.first);
+        read(fd_reading, buffer_reading, checkpoint_size);
         close(fd_reading);
 
         memcpy(buffer_bulk + offset, buffer_reading, checkpoint_size);
         offset += checkpoint_size;
     }
+
+    #ifdef DEBUG
+        Log::log_message(LogLevel3, "(StorageHierarchy) final offset: %ld", offset);
+    #endif //DEBUG
+
+    // assert(offset == total_size);
 
     std::string path("checkpoint_bulk");
     path = self_noded_id + path;

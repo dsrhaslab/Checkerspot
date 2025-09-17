@@ -65,9 +65,9 @@ ssize_t ShardedPersist::persist(
     LOG(LogLevel2, "(ShardedPersist) shard_size: %d", shard_size);
     LOG(LogLevel2, "(ShardedPersist) remainder: %d", remainder);
 
-    int current_buffer_index      = 0;
-    int local_buffer_offset = 0;
-    int global_offset = 0;
+    int current_buffer_index = 0;
+    int local_buffer_offset  = 0;
+    int global_offset        = 0;
 
     for (int i = 0; i < worker_vector.size(); i++) {
 
