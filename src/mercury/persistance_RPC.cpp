@@ -39,6 +39,7 @@ struct bulk_transfer_args_t {
     int32_t           flags;
     hg_const_string_t mode;
     int32_t           optype;
+    int               shard_id;
 };
 
 PersistanceRPC::PersistanceRPC(Mercury_Engine* mercury_engine) {
@@ -69,7 +70,7 @@ ssize_t PersistanceRPC::run_persistance_RPC(
     int32_t           flags,
     hg_const_string_t mode,
     OperationType     optype,
-    off_t             offset,
+    int               shard_id,
     bool              is_synchronous) {
 
 #ifdef DEBUG
@@ -153,6 +154,7 @@ ssize_t PersistanceRPC::run_persistance_RPC(
     in.flags       = flags;
     in.mode        = mode;
     in.optype      = optype;
+    in.shard_id    = shard_id;
 
     persistance_request_args->bulk_handle = in.bulk_handle;
 
@@ -223,6 +225,7 @@ hg_return_t PersistanceRPC::persistance_RPC(hg_handle_t handle) {
     bulk_transfer_args->flags       = in.flags;
     bulk_transfer_args->mode        = in.mode;
     bulk_transfer_args->optype      = in.optype;
+    bulk_transfer_args->shard_id    = in.shard_id;
 
     /* initiate bulk transfer from client to server */
     ret = HG_Bulk_transfer(
@@ -294,6 +297,7 @@ hg_return_t PersistanceRPC::bulk_transfer_completed_callback(const struct hg_cb_
     struct bulk_transfer_args_t* args = (bulk_transfer_args_t*)info->arg;
 
     LOG(LogLevel1, "(PersistanceRPC) received bulk transfer with size: %d", args->size)
+    LOG(LogLevel1, "(PersistanceRPC) received bulk transfer with shard: %d", args->shard_id)
 
     ssize_t bytes_writen = StorageHierarchy::getInstance().store(
         &args->buffer,
@@ -304,7 +308,8 @@ hg_return_t PersistanceRPC::bulk_transfer_completed_callback(const struct hg_cb_
         args->path,
         args->flags,
         args->mode,
-        OperationType(args->optype));
+        OperationType(args->optype),
+        args->shard_id);
 
     assert(bytes_writen != -1);
 

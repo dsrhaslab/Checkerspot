@@ -94,7 +94,6 @@ ssize_t PersistanceManager::persist(
 
     assert(this->persistanceStrategy);
 
-    //TODO remove redundancy in self_worker_index
     return this->persistanceStrategy->persist(
         this->client_persistance_RPC,
         this->workers,

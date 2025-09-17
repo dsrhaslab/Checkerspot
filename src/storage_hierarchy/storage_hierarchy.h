@@ -3,6 +3,7 @@
 #include <map>
 #include <string>
 #include <sys/types.h>
+#include <utility>
 
 #include "src/checkpoint_info/checkpoint_info.h"
 #include "target_checkpoint_id/target_checkpoint_id.h"
@@ -17,7 +18,8 @@ struct TargetCheckpointIdCompare {
         if (id_1.node_id == id_2.node_id) {
             return id_1.original_fd < id_2.original_fd;
         } else {
-            return id_1.node_id < id_2.node_id; }
+            return id_1.node_id < id_2.node_id;
+        }
     }
 };
 
@@ -39,7 +41,8 @@ class StorageHierarchy {
         const char*   original_path,
         int           flags,
         const char*   mode,
-        OperationType optype);
+        OperationType optype,
+        int           shard_id = 0);
 
     int close_checkpoint_fd(int original_fd, int node_id);
 
@@ -50,7 +53,7 @@ class StorageHierarchy {
     std::map<TargetCheckpointId, int, TargetCheckpointIdCompare> open_checkpoints_map;
 
     // std::map<std::string, size_t> checkpoints;
-    std::map<std::string, size_t> checkpoints;
+    std::map<std::string, std::pair<size_t, int>> checkpoints;
 
     int flush_checkpoints_separate();
     int flush_checkpoints_bulk();
@@ -62,7 +65,8 @@ class StorageHierarchy {
         int         original_fd,
         int         node_id,
         const char* original_path,
-        const char* mode);
+        const char* mode,
+        int         shard_id);
     ssize_t store(
         void**      buffers,
         size_t*     sizes,
@@ -70,15 +74,15 @@ class StorageHierarchy {
         int         original_fd,
         int         node_id,
         const char* original_path,
-        int         flags);
+        int         flags,
+        int         shard_id);
 
-    ssize_t               save_data(
-        void** buffers,
-        size_t* sizes,
-        int buffer_count,
-        int node_local_fd,
-        const std::string& path
-    );
+    ssize_t save_data(
+        void**             buffers,
+        size_t*            sizes,
+        int                buffer_count,
+        int                node_local_fd,
+        const std::string& path);
     std::filesystem::path get_checkpoint_local_disk_path(const char* original_path);
 
     StorageHierarchy(const StorageHierarchy&) = delete;

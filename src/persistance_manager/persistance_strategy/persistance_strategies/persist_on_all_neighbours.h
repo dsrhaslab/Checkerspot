@@ -18,7 +18,7 @@ class PersistOnAllNeighbours : public PersistanceStrategy {
         size_t*               sizes,
         int                   buffer_count,
         int                   original_fd,
-        int                   node_id) override;
+        int                   self_node_id) override;
 
     int close_checkpoint_fd(
         CloseFDOnTargetRPC*   close_fd_on_target_RPC,

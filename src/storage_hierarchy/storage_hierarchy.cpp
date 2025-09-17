@@ -30,18 +30,28 @@ StorageHierarchy::~StorageHierarchy() {
 
 int StorageHierarchy::flush_checkpoints_bulk() {
 
-    LOG(LogLevel3, "(StorageHierarchy) flushing checkpoint files (separate)")
+    char* self_noded_id = getenv("TASK_ID");
+
+    LOG(LogLevel3, "(StorageHierarchy) flushing checkpoint files (bulk)")
 
     size_t maximum_size = 0;
-    size_t total_size = 0;
-    for (auto checkpoint : this->checkpoints) {
-        total_size += checkpoint.second;
+    size_t total_size   = 0;
 
-        if(checkpoint.second > maximum_size){
-            maximum_size = checkpoint.second;
+    for (auto checkpoint : this->checkpoints) {
+
+        size_t size = checkpoint.second.first;
+
+        total_size += size;
+
+        std::filesystem::path checkpoint_name = checkpoint.first;
+        total_size += checkpoint_name.filename().string().size() * sizeof(char);
+
+        if (size > maximum_size) {
+            maximum_size = size;
         }
     }
-    total_size += sizeof(size_t) * (1 + this->checkpoints.size());
+    // allocate size for the total_size and the name size and data size for each checkpoint
+    total_size += sizeof(size_t) * (1 + 2 * this->checkpoints.size());
 
     LOG(LogLevel1, "total_size: %d", total_size)
 
@@ -51,25 +61,54 @@ int StorageHierarchy::flush_checkpoints_bulk() {
     off_t offset = 0;
 
     memcpy(buffer_bulk, &total_size, sizeof(size_t));
-    offset+= sizeof(size_t);
+    offset += sizeof(size_t);
 
     char* buffer_reading = (char*)malloc(maximum_size);
+
     for (auto checkpoint : this->checkpoints) {
 
-        memcpy(buffer_bulk + offset, &checkpoint.second, sizeof(size_t));
+        std::filesystem::path checkpoint_path = checkpoint.first;
+        std::filesystem::path checkpoint_name = checkpoint_path.filename();
+
+        size_t checkpoint_name_size = checkpoint_name.string().size() * sizeof(char);
+
+        size_t checkpoint_size = checkpoint.second.first;
+        int    shard           = checkpoint.second.second;
+
+#ifdef DEBUG
+        Log::log_message(LogLevel3, "checkpoint shard: %d", shard);
+        Log::log_message(LogLevel3, "checkpoint name: %s", checkpoint_name.c_str());
+        Log::log_message(LogLevel3, "checkpoint name size: %lu", checkpoint_name_size);
+#endif // DEBUG
+
+        memcpy(buffer_bulk + offset, &shard, sizeof(int));
+        offset += sizeof(int);
+
+        memcpy(buffer_bulk + offset, &checkpoint_name_size, sizeof(size_t));
+        offset += sizeof(size_t);
+
+        memcpy(buffer_bulk + offset, checkpoint_name.c_str(), checkpoint_name_size);
+        offset += checkpoint_name_size;
+
+        LOG(LogLevel3, "checkpoint size: %lu", checkpoint_size);
+
+        memcpy(buffer_bulk + offset, &checkpoint_size, sizeof(size_t));
         offset += sizeof(size_t);
 
         int fd_reading = ((libc_open_t)dlsym(RTLD_NEXT, "open"))(checkpoint.first.c_str(), O_RDONLY);
 
-        read(fd_reading, buffer_reading, checkpoint.second);
+        read(fd_reading, buffer_reading, checkpoint.second.first);
         close(fd_reading);
 
-        memcpy(buffer_bulk + offset, buffer_reading, checkpoint.second);
-        offset += checkpoint.second;
+        memcpy(buffer_bulk + offset, buffer_reading, checkpoint_size);
+        offset += checkpoint_size;
     }
 
+    std::string path("checkpoint_bulk");
+    path = self_noded_id + path;
+
     std::filesystem::path prefix{getenv("PFS_CHECKPOINT_PREFIX")};
-    std::filesystem::path full_path = prefix / "checkpoint_bulk";
+    std::filesystem::path full_path = prefix / path;
 
     int fd_writing = ((libc_open_variadic_t)dlsym(RTLD_NEXT, "open"))(full_path.c_str(), O_CREAT | O_WRONLY, 0644);
 
@@ -93,7 +132,7 @@ int StorageHierarchy::flush_checkpoints_separate() {
     for (auto checkpoint : this->checkpoints) {
 
         std::string path = checkpoint.first;
-        size_t      size = checkpoint.second;
+        size_t      size = checkpoint.second.first;
 
         LOG(LogLevel3, "(StorageHierarchy) writting path: %s", checkpoint.first.c_str())
         LOG(LogLevel3, "(StorageHierarchy) writting size: %lu", size)
@@ -179,7 +218,8 @@ ssize_t StorageHierarchy::store(
     const char*   original_path,
     int           flags,
     const char*   mode,
-    OperationType optype) {
+    OperationType optype,
+    int           shard_id) {
 
     ssize_t bytes_writen = -1;
 
@@ -192,7 +232,8 @@ ssize_t StorageHierarchy::store(
             original_fd,
             node_id,
             original_path,
-            mode);
+            mode,
+            shard_id);
 
     } else if (optype == OPEN) {
 
@@ -203,7 +244,8 @@ ssize_t StorageHierarchy::store(
             original_fd,
             node_id,
             original_path,
-            flags);
+            flags,
+            shard_id);
     }
 
     return bytes_writen;
@@ -248,7 +290,7 @@ ssize_t StorageHierarchy::save_data(
     LOG(LogLevel3, "(StorageHierarchy) adding bytes_writen: %lu to checkpoint map with size: %d", bytes_written, this->checkpoints.size())
 
     // this->checkpoints.insert_or_assign(path, );
-    this->checkpoints[path] += bytes_written;
+    this->checkpoints[path].first += bytes_written;
 
     return bytes_written;
 }
@@ -260,7 +302,8 @@ ssize_t StorageHierarchy::store(
     int         original_fd,
     int         node_id,
     const char* original_path,
-    int         flags) {
+    int         flags,
+    int         shard_id) {
 
     TargetCheckpointId checkpoint_id{original_fd, node_id};
 
@@ -275,7 +318,8 @@ ssize_t StorageHierarchy::store(
 
     if (open_checkpoint_map_element == this->open_checkpoints_map.end()) {
 
-        this->checkpoints[path] = 0;
+        this->checkpoints[path].first  = 0;
+        this->checkpoints[path].second = shard_id;
 
         node_local_fd = ((libc_open_variadic_t)dlsym(RTLD_NEXT, "open"))(
             path.c_str(),
@@ -303,7 +347,8 @@ ssize_t StorageHierarchy::store(
     int         original_fd,
     int         node_id,
     const char* original_path,
-    const char* mode) {
+    const char* mode,
+    int         shard_id) {
 
     TargetCheckpointId checkpoint_id{original_fd, node_id};
 
@@ -319,7 +364,8 @@ ssize_t StorageHierarchy::store(
 
     if (open_checkpoint_map_element == this->open_checkpoints_map.end()) {
 
-        this->checkpoints[path] = 0;
+        this->checkpoints[path].first  = 0;
+        this->checkpoints[path].second = shard_id;
 
         FILE* file_stream = ((libc_fopen64_t)dlsym(RTLD_NEXT, "fopen64"))(
             path.c_str(),

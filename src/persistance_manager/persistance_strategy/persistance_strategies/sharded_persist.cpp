@@ -2,6 +2,7 @@
 #include <cstddef>
 #include <cstdlib>
 #include <netinet/in.h>
+#include <string>
 #include <sys/types.h>
 #include <vector>
 
@@ -120,6 +121,7 @@ ssize_t ShardedPersist::persist(
             checkpoint_info->flags,
             checkpoint_info->mode.c_str(),
             checkpoint_info->operation,
+            i,
             false);
     }
 

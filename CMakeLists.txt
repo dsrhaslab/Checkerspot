@@ -49,8 +49,12 @@ add_library(${CMAKE_PROJECT_NAME} SHARED
     src/checkpoint_info/checkpoint_info.cpp
 )
 
-add_executable(separate_shards
-    src/utils/separate_shards.cpp
+add_executable(separate_files
+    src/utils/separate_files.cpp
+)
+
+add_executable(separate_files_sharded
+    src/utils/separate_files_sharded.cpp
 )
 
 find_package(
