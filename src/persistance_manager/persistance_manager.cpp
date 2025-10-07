@@ -27,6 +27,9 @@
 #include "src/mercury/mercury_engine.h"
 #include "src/mercury/persistance_RPC.h"
 #include "src/persistance_manager/persistance_strategy/persistance_strategy.h"
+#include "src/storage_hierarchy/storage_hierarchy.h"
+
+int total_workers;
 
 PersistanceManager::PersistanceManager() {
 
@@ -46,6 +49,9 @@ PersistanceManager::PersistanceManager() {
 }
 
 PersistanceManager::~PersistanceManager() {
+
+    LOG(LogLevel1, "(PersistanceManager) Destructor");
+
     if (this->server_mercury_engine)
         delete this->server_mercury_engine;
     if (this->server_persistance_RPC)
@@ -140,6 +146,8 @@ void PersistanceManager::initialize_workers() {
     }
 
     this->self_worker_index = atoi(std::getenv("TASK_ID"));
+
+    total_workers = this->workers.size();
 
     // for(char* worker_ip = strtok(workers, ","); worker_ip != NULL; worker_ip = strtok(NULL, ",")){
     //     this->workers.push_back(Worker(std::string(worker_ip)));

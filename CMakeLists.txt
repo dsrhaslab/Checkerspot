@@ -57,6 +57,10 @@ add_executable(separate_files_sharded
     src/utils/separate_files_sharded.cpp
 )
 
+# add_executable(join_files
+#     src/utils/join_files.cpp
+# )
+
 find_package(
     mercury REQUIRED
     PATHS
