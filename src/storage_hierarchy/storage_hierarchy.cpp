@@ -25,7 +25,7 @@ StorageHierarchy::StorageHierarchy() {
 
 StorageHierarchy::~StorageHierarchy() {
     LOG(LogLevel3, "(StorageHierarchy) Destructor")
-    this->flush_checkpoints_bulk();
+    // this->flush_checkpoints_bulk();
     this->flush_checkpoints_separate();
 }
 
