@@ -28,6 +28,8 @@
 #include "src/mercury/persistance_RPC.h"
 #include "src/persistance_manager/persistance_strategy/persistance_strategy.h"
 
+int total_workers;
+
 PersistanceManager::PersistanceManager() {
 
     LOG(LogLevel2, "PersistanceManager constructor")
@@ -140,6 +142,8 @@ void PersistanceManager::initialize_workers() {
     }
 
     this->self_worker_index = atoi(std::getenv("TASK_ID"));
+
+    total_workers = this->workers.size();
 
     // for(char* worker_ip = strtok(workers, ","); worker_ip != NULL; worker_ip = strtok(NULL, ",")){
     //     this->workers.push_back(Worker(std::string(worker_ip)));

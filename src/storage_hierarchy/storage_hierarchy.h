@@ -3,7 +3,6 @@
 #include <map>
 #include <string>
 #include <sys/types.h>
-#include <utility>
 
 #include "src/checkpoint_info/checkpoint_info.h"
 #include "target_checkpoint_id/target_checkpoint_id.h"
@@ -12,6 +11,14 @@
 // typedef std::shared_mutex      Lock;
 // typedef std::unique_lock<Lock> WriteLock; // C++ 11
 // typedef std::shared_lock<Lock> ReadLock;  // C++ 14
+
+extern int total_workers;
+
+struct checkpoint_info {
+    size_t total_size;
+    int    shard_id;
+    int    node_id;
+};
 
 struct TargetCheckpointIdCompare {
     bool operator()(const TargetCheckpointId& id_1, const TargetCheckpointId& id_2) const {
@@ -53,7 +60,7 @@ class StorageHierarchy {
     std::map<TargetCheckpointId, int, TargetCheckpointIdCompare> open_checkpoints_map;
 
     // std::map<std::string, size_t> checkpoints;
-    std::map<std::string, std::pair<size_t, int>> checkpoints;
+    std::map<std::string, struct checkpoint_info> checkpoints;
 
     int flush_checkpoints_separate();
     int flush_checkpoints_bulk();
