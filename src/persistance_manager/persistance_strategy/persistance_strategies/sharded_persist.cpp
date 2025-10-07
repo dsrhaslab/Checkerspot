@@ -43,8 +43,6 @@ ssize_t ShardedPersist::persist(
     int                   original_fd,
     int                   node_id) {
 
-    LOG(LogLevel1, "(ShardedPersist) persist called");
-
     ssize_t bytes_writen;
 
     size_t total_size = 0;
@@ -55,15 +53,14 @@ ssize_t ShardedPersist::persist(
     LOG(LogLevel2, "(ShardedPersist) total_size: %lu", total_size);
 
 #ifdef DEBUG
-    Log::log_message(LogLevel3, "(ShardedPersist) buffer_count: %d", buffer_count);
     for (int i = 0; i < buffer_count; i++) {
         Log::log_message(LogLevel3, "(ShardedPersist) original size: %lu", sizes[i]);
     }
 #endif // DEBUG
 
     // what if worker_vector.size() is not a divisor of total_size
-    size_t shard_size = total_size / (worker_vector.size() - 1);
-    size_t remainder  = total_size % (worker_vector.size() - 1);
+    int shard_size = total_size / (worker_vector.size() - 1);
+    int remainder  = total_size % (worker_vector.size() - 1);
 
     LOG(LogLevel2, "(ShardedPersist) shard_size: %d", shard_size);
     LOG(LogLevel2, "(ShardedPersist) remainder: %d", remainder);
@@ -71,7 +68,6 @@ ssize_t ShardedPersist::persist(
     int current_buffer_index = 0;
     int local_buffer_offset  = 0;
     int global_offset        = 0;
-    int shard_id             = 1;
 
     for (int i = 0; i < worker_vector.size(); i++) {
 
@@ -83,24 +79,17 @@ ssize_t ShardedPersist::persist(
         std::vector<size_t> local_sizes;
 
         // write the remainder along with the forst write
-        size_t bytes_left = shard_size + remainder;
-
-        // writte the size of the shard at the start
-        size_t partition_size = shard_size + remainder;
-
-        local_buffers.push_back(&partition_size);
-        local_sizes.push_back(sizeof(size_t));
-
-        remainder = 0;
+        int bytes_left = shard_size + remainder;
+        remainder      = 0;
 
         while (bytes_left > 0) {
 
-            if ((local_buffer_offset + bytes_left) > sizes[current_buffer_index]) {
+            if ((local_buffer_offset + bytes_left) >= sizes[current_buffer_index]) {
                 local_buffers.push_back((char*)buffers[current_buffer_index] + local_buffer_offset);
                 local_sizes.push_back(sizes[current_buffer_index] - local_buffer_offset);
 
-                bytes_left -= sizes[current_buffer_index] - local_buffer_offset;
                 local_buffer_offset = 0;
+                bytes_left -= sizes[current_buffer_index] - local_buffer_offset;
 
                 current_buffer_index++;
 
@@ -112,47 +101,40 @@ ssize_t ShardedPersist::persist(
                 bytes_left = 0;
             }
         }
-        LOG(LogLevel2, "(ShardedPersist) bytes_left: %d", bytes_left);
 
         LOG(LogLevel2, "(ShardedPersist) number of buffers: %d", local_buffers.size())
 
 #ifdef DEBUG
-        size_t total = 0;
         for (auto var : local_sizes) {
             Log::log_message(LogLevel3, "(ShardedPersist) local_size: %lu", var);
-            total += var;
         }
-        Log::log_message(LogLevel3, "(ShardedPersist) total: %lu", total);
 #endif // DEBUG
 
         ssize_t ret = persistance_RPC->run_persistance_RPC(
             worker_vector[i]->worker_server_address.c_str(),
             checkpoint_info->path.c_str(),
-            &local_buffers[0],
-            &local_sizes[0],
+            local_buffers.data(),
+            local_sizes.data(),
             local_buffers.size(),
             original_fd,
             node_id,
             checkpoint_info->flags,
             checkpoint_info->mode.c_str(),
             checkpoint_info->operation,
-            shard_id,
+            i,
             false);
-
-        shard_id++;
     }
 
-    // bytes_writen = StorageHierarchy::getInstance().store(
-    //     buffers,
-    //     sizes,
-    //     buffer_count,
-    //     original_fd,
-    //     node_id,
-    //     checkpoint_info->path.c_str(),
-    //     checkpoint_info->flags,
-    //     checkpoint_info->mode.c_str(),
-    //     checkpoint_info->operation);
+    bytes_writen = StorageHierarchy::getInstance().store(
+        buffers,
+        sizes,
+        buffer_count,
+        original_fd,
+        node_id,
+        checkpoint_info->path.c_str(),
+        checkpoint_info->flags,
+        checkpoint_info->mode.c_str(),
+        checkpoint_info->operation);
 
-    // fake the writting being done
-    return total_size;
+    return bytes_writen;
 }
