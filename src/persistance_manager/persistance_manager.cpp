@@ -62,9 +62,10 @@ PersistanceManager::~PersistanceManager() {
         delete this->client_close_checkpoint_fd_RPC;
 }
 
-int PersistanceManager::close_checkpoint_fd(int original_fd) {
+int PersistanceManager::close_checkpoint_fd(int original_fd, std::string& path) {
 
-    LOG(LogLevel1, "(persistance manager) close_checkpoint_fd")
+    LOG(LogLevel1, "(PersistanceManager) close_checkpoint_fd")
+    LOG(LogLevel1, "(PersistanceManager) closing path: %s", path.c_str())
 
     if (!this->client_mercury_engine) {
         this->client_mercury_engine = new Mercury_Engine(this->workers[this->self_worker_index]->worker_client_address.c_str(), HG_FALSE);
@@ -77,7 +78,8 @@ int PersistanceManager::close_checkpoint_fd(int original_fd) {
         this->client_close_checkpoint_fd_RPC,
         this->workers,
         original_fd,
-        this->self_worker_index);
+        this->self_worker_index,
+        path);
 }
 
 ssize_t PersistanceManager::persist(

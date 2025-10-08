@@ -3,6 +3,7 @@
 #ifndef PERSISTANCE_STRATEGY_H
 #define PERSISTANCE_STRATEGY_H
 
+#include <string>
 #include <sys/types.h>
 #include <vector>
 
@@ -22,7 +23,8 @@ class PersistanceStrategy {
         CloseFDOnTargetRPC*   close_fd_on_target_RPC,
         std::vector<Worker*>& worker_vector,
         int                   original_fd,
-        int                   node_id) = 0; // TODO add stuff for the rpc call
+        int                   node_id,
+        std::string&          path) = 0; // TODO add stuff for the rpc call
 
     virtual ssize_t persist(
         PersistanceRPC*       persistance_RPC,

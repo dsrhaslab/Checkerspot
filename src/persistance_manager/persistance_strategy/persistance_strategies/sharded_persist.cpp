@@ -17,7 +17,8 @@ int ShardedPersist::close_checkpoint_fd(
     CloseFDOnTargetRPC*   close_fd_on_target_RPC,
     std::vector<Worker*>& worker_vector,
     int                   original_fd,
-    int                   node_id) {
+    int                   node_id,
+    std::string&          path) {
 
     for (uint i = 0; i < worker_vector.size(); i++) {
 
@@ -28,9 +29,9 @@ int ShardedPersist::close_checkpoint_fd(
         close_fd_on_target_RPC->run_close_checkpoint_on_target_RPC(
             worker_vector[i]->worker_server_address.c_str(),
             original_fd,
-            node_id);
+            path.c_str());
     }
-    return StorageHierarchy::getInstance().close_checkpoint_fd(original_fd, node_id);
+    return StorageHierarchy::getInstance().close_checkpoint_fd(original_fd, path.c_str());
 }
 
 ssize_t ShardedPersist::persist(

@@ -24,7 +24,8 @@ class PersistOnNextNeighbour : public PersistanceStrategy {
         CloseFDOnTargetRPC*   close_fd_on_target_RPC,
         std::vector<Worker*>& worker_vector,
         int                   original_fd,
-        int                   self_node_id) override;
+        int                   self_node_id,
+        std::string&          path) override;
 };
 
 #endif // !PERSIST_ON_NEXT_NEIGHBOURS_H

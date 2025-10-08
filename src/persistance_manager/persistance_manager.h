@@ -11,6 +11,7 @@
 #include <bits/types/struct_iovec.h>
 #include <cstdlib>
 #include <memory>
+#include <string>
 #include <sys/types.h>
 #include <vector>
 
@@ -29,7 +30,7 @@ class PersistanceManager {
         int             buffer_count,
         int             original_fd);
     void setPersistanceStrategy(std::unique_ptr<PersistanceStrategy>&& persistanceStrategy);
-    int  close_checkpoint_fd(int original_fd);
+    int  close_checkpoint_fd(int original_fd, std::string& path);
 
   private:
     std::vector<Worker*>                 workers;

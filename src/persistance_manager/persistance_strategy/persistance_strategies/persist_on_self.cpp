@@ -12,13 +12,14 @@ int PersistOnSelf::close_checkpoint_fd(
     CloseFDOnTargetRPC*   close_fd_on_target_RPC,
     std::vector<Worker*>& worker_vector,
     int                   original_fd,
-    int                   node_id) {
+    int                   node_id,
+    std::string&          path) {
 
 #ifdef DEBUG
     Log::log_message(LogLevel3, "(persist on self) close_checkpoint_fd");
 #endif // DEBUG
 
-    return StorageHierarchy::getInstance().close_checkpoint_fd(original_fd, node_id);
+    return StorageHierarchy::getInstance().close_checkpoint_fd(original_fd, path.c_str());
 }
 
 ssize_t PersistOnSelf::persist(

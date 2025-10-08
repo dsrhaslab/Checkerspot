@@ -3,9 +3,9 @@
 #include <map>
 #include <string>
 #include <sys/types.h>
+#include <tuple>
 
 #include "src/checkpoint_info/checkpoint_info.h"
-#include "target_checkpoint_id/target_checkpoint_id.h"
 
 // https://stackoverflow.com/a/6450579
 // typedef std::shared_mutex      Lock;
@@ -18,16 +18,6 @@ struct checkpoint_info {
     size_t total_size;
     int    shard_id;
     int    node_id;
-};
-
-struct TargetCheckpointIdCompare {
-    bool operator()(const TargetCheckpointId& id_1, const TargetCheckpointId& id_2) const {
-        if (id_1.node_id == id_2.node_id) {
-            return id_1.original_fd < id_2.original_fd;
-        } else {
-            return id_1.node_id < id_2.node_id;
-        }
-    }
 };
 
 class StorageHierarchy {
@@ -51,13 +41,14 @@ class StorageHierarchy {
         OperationType optype,
         int           shard_id = 0);
 
-    int close_checkpoint_fd(int original_fd, int node_id);
+    int close_checkpoint_fd(int original_fd, const std::string& path);
 
   private:
     StorageHierarchy();
 
     // associates pair {original_fd, node_id} with fd of checkpoint file on target node
-    std::map<TargetCheckpointId, int, TargetCheckpointIdCompare> open_checkpoints_map;
+    // std::map<TargetCheckpointId, int, TargetCheckpointIdCompare> open_checkpoints_map;
+    std::map<std::tuple<int, std::string>, int> open_checkpoints_map;
 
     // std::map<std::string, size_t> checkpoints;
     std::map<std::string, struct checkpoint_info> checkpoints;

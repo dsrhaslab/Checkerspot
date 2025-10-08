@@ -14,7 +14,8 @@ int PersistOnPFS::close_checkpoint_fd(
     CloseFDOnTargetRPC*   close_fd_on_target_RPC,
     std::vector<Worker*>& worker_vector,
     int                   original_fd,
-    int                   node_id) {
+    int                   node_id,
+    std::string&          path) {
 
     LOG(LogLevel3, "(PersistOnSelf) close_checkpoint_fd")
 

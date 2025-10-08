@@ -42,10 +42,16 @@ int StorageHierarchy::flush_checkpoints_bulk() {
 
         size_t size = checkpoint.second.total_size;
 
-        #ifdef DEBUG
-            Log::log_message(LogLevel1, "(StorageHierarchy) flushing, checkpoint_name: %s", checkpoint.first.c_str());
-            Log::log_message(LogLevel1, "(StorageHierarchy) flushing, checkpoint size: %lu", checkpoint.second.total_size);
-        #endif //DEBUG
+        if (checkpoint.second.shard_id == 0) {
+            if (atoi(self_noded_id) != ((checkpoint.second.node_id + 1) % total_workers)) {
+                continue;
+            }
+        }
+
+#ifdef DEBUG
+        Log::log_message(LogLevel1, "(StorageHierarchy) flushing, checkpoint_name: %s", checkpoint.first.c_str());
+        Log::log_message(LogLevel1, "(StorageHierarchy) flushing, checkpoint size: %lu", checkpoint.second.total_size);
+#endif // DEBUG
 
         total_size += size;
 
@@ -113,9 +119,9 @@ int StorageHierarchy::flush_checkpoints_bulk() {
         offset += checkpoint_size;
     }
 
-    #ifdef DEBUG
-        Log::log_message(LogLevel3, "(StorageHierarchy) final offset: %ld", offset);
-    #endif //DEBUG
+#ifdef DEBUG
+    Log::log_message(LogLevel3, "(StorageHierarchy) final offset: %ld", offset);
+#endif // DEBUG
 
     // assert(offset == total_size);
 
@@ -142,12 +148,20 @@ int StorageHierarchy::flush_checkpoints_bulk() {
 
 int StorageHierarchy::flush_checkpoints_separate() {
 
+    char* self_noded_id = getenv("TASK_ID");
+
     LOG(LogLevel3, "(StorageHierarchy) flushing checkpoint files (separate)")
 
     for (auto checkpoint : this->checkpoints) {
 
         std::string path = checkpoint.first;
         size_t      size = checkpoint.second.total_size;
+
+        // if (checkpoint.second.shard_id == 0) {
+        //     if (atoi(self_noded_id) != ((checkpoint.second.node_id + 1) % total_workers)) {
+        //         continue;
+        //     }
+        // }
 
         LOG(LogLevel3, "(StorageHierarchy) writting path: %s", checkpoint.first.c_str())
         LOG(LogLevel3, "(StorageHierarchy) writting size: %lu", size)
@@ -195,13 +209,11 @@ std::filesystem::path StorageHierarchy::get_checkpoint_local_disk_path(const cha
     return full_path;
 }
 
-int StorageHierarchy::close_checkpoint_fd(int original_fd, int node_id) {
+int StorageHierarchy::close_checkpoint_fd(int original_fd, const std::string& path) {
 
-    LOG(LogLevel1, "(StorageHierarchy) original_fd: %d, node_id: %d", original_fd, node_id)
+    LOG(LogLevel1, "(StorageHierarchy) original_fd: %d, path: %s", original_fd, path)
 
-    TargetCheckpointId checkpoint_id{original_fd, node_id};
-
-    auto open_checkpoint_map_element = this->open_checkpoints_map.find(checkpoint_id);
+    auto open_checkpoint_map_element = this->open_checkpoints_map.find({original_fd, path});
 
     if (open_checkpoint_map_element == this->open_checkpoints_map.end()) {
         LOG(LogLevel1, "(StorageHierarchy) did not find fd in set")
@@ -210,7 +222,7 @@ int StorageHierarchy::close_checkpoint_fd(int original_fd, int node_id) {
 
     int fd = open_checkpoint_map_element->second;
 
-    this->open_checkpoints_map.erase(checkpoint_id);
+    this->open_checkpoints_map.erase({original_fd, path});
 
     LOG(LogLevel2, "(StorageHierarchy) closed checkpoint fd: [%d]", fd)
 
@@ -320,8 +332,6 @@ ssize_t StorageHierarchy::store(
     int         flags,
     int         shard_id) {
 
-    TargetCheckpointId checkpoint_id{original_fd, node_id};
-
     LOG(LogLevel2, "(StorageHierarchy) store request with path: [%s], original_fd: [%d], node_id: [%d], and flags: [%d]", get_checkpoint_local_disk_path(original_path).c_str(), original_fd, node_id, flags)
     LOG(LogLevel3, "(StorageHierarchy) buffer_count: %d", buffer_count)
 
@@ -329,23 +339,25 @@ ssize_t StorageHierarchy::store(
 
     std::string path{get_checkpoint_local_disk_path(original_path)};
 
-    auto open_checkpoint_map_element = this->open_checkpoints_map.find(checkpoint_id);
+    auto open_checkpoint_map_element = this->open_checkpoints_map.find({original_fd, original_path});
 
     if (open_checkpoint_map_element == this->open_checkpoints_map.end()) {
 
-        this->checkpoints[path].total_size  = 0;
-        this->checkpoints[path].shard_id = shard_id;
+        LOG(LogLevel3, "Creating file: %s", path.c_str())
 
         node_local_fd = ((libc_open_variadic_t)dlsym(RTLD_NEXT, "open"))(
             path.c_str(),
-            flags,
+            flags | O_CREAT,
             0644);
 
-        assert(node_local_fd != -1);
+        this->checkpoints[path].total_size = 0;
+        this->checkpoints[path].shard_id   = shard_id;
+
+        assert(node_local_fd > 0);
 
         LOG(LogLevel3, "(StorageHierarchy) Opened new fd: [%d], with flags: %d", node_local_fd, flags)
 
-        this->open_checkpoints_map.insert({checkpoint_id, node_local_fd});
+        this->open_checkpoints_map.insert({{original_fd, original_path}, node_local_fd});
     } else {
 
         node_local_fd = open_checkpoint_map_element->second;
@@ -365,8 +377,6 @@ ssize_t StorageHierarchy::store(
     const char* mode,
     int         shard_id) {
 
-    TargetCheckpointId checkpoint_id{original_fd, node_id};
-
     LOG(LogLevel2, "(StorageHierarchy) store request with path: [%s], original_fd: [%d], node_id: [%d], and mode: [%s]", get_checkpoint_local_disk_path(original_path).c_str(), original_fd, node_id, mode)
 
     int node_local_fd;
@@ -375,22 +385,22 @@ ssize_t StorageHierarchy::store(
 
     LOG(LogLevel2, "(StorageHierarchy) local path: %s", path.c_str());
 
-    auto open_checkpoint_map_element = this->open_checkpoints_map.find(checkpoint_id);
+    auto open_checkpoint_map_element = this->open_checkpoints_map.find({original_fd, original_path});
 
     if (open_checkpoint_map_element == this->open_checkpoints_map.end()) {
-
-        this->checkpoints[path].total_size  = 0;
-        this->checkpoints[path].shard_id = shard_id;
 
         FILE* file_stream = ((libc_fopen64_t)dlsym(RTLD_NEXT, "fopen64"))(
             path.c_str(),
             mode);
 
+        this->checkpoints[path].total_size = 0;
+        this->checkpoints[path].shard_id   = shard_id;
+
         node_local_fd = fileno(file_stream);
 
         LOG(LogLevel3, "(StorageHierarchy) Opened new fd: [%d], with mode: %s", node_local_fd, mode)
 
-        this->open_checkpoints_map.insert({checkpoint_id, node_local_fd});
+        this->open_checkpoints_map.insert({{original_fd, original_path}, node_local_fd});
     } else {
 
         node_local_fd = open_checkpoint_map_element->second;

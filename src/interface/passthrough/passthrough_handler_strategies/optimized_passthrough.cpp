@@ -39,6 +39,8 @@ int OptimizedPassthrough::close_fd(int fd) {
     bool            found_checkpoint;
     CheckpointInfo* checkpoint_info;
 
+    std::string path;
+
     {
         ReadLock lock(this->mutex);
 
@@ -49,6 +51,7 @@ int OptimizedPassthrough::close_fd(int fd) {
         if (found_checkpoint) {
             LOG(LogLevel3, "(OptimizedPassthrough) fd in checkpoint_info_map")
             checkpoint_info = checkpoint_info_it->second;
+            path = checkpoint_info->path;
         } else {
             LOG(LogLevel3, "(OptimizedPassthrough) fd not in checkpoint_info_map")
         }
@@ -63,8 +66,10 @@ int OptimizedPassthrough::close_fd(int fd) {
         }
     }
 
+    assert(path.c_str());
+
     if (found_checkpoint) {
-        this->persistance_manager->close_checkpoint_fd(fd);
+        this->persistance_manager->close_checkpoint_fd(fd, path);
     }
 
     return 0;

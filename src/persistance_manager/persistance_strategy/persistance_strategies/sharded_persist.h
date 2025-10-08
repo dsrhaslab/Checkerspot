@@ -24,7 +24,8 @@ class ShardedPersist : public PersistanceStrategy {
         CloseFDOnTargetRPC*   close_fd_on_target_RPC,
         std::vector<Worker*>& worker_vector,
         int                   original_fd,
-        int                   node_id) override;
+        int                   node_id,
+        std::string&          path) override;
 };
 
 #endif // !__SHARDED_PERSIST__

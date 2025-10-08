@@ -12,16 +12,18 @@ int PersistOnNextNeighbour::close_checkpoint_fd(
     CloseFDOnTargetRPC*   close_fd_on_target_RPC,
     std::vector<Worker*>& worker_vector,
     int                   original_fd,
-    int                   node_id) {
+    int                   node_id,
+    std::string&          path) {
 
     int next_worker_index = (node_id + 1) % worker_vector.size();
 
-    Log::log_message(LogLevel2, "(PersistOnNextNeighbour) Sending close RPC to worker with ip: %s", worker_vector[next_worker_index]->worker_server_address.c_str());
+    LOG(LogLevel2, "(PersistOnNextNeighbour) Sending close RPC to worker with ip: %s", worker_vector[next_worker_index]->worker_server_address.c_str());
+    LOG(LogLevel2, "(PersistOnNextNeighbour) Sending path: %s", path.c_str());
 
     return close_fd_on_target_RPC->run_close_checkpoint_on_target_RPC(
         worker_vector[next_worker_index]->worker_server_address.c_str(),
         original_fd,
-        node_id);
+        path.c_str());
 }
 
 ssize_t PersistOnNextNeighbour::persist(

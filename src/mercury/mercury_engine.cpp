@@ -4,7 +4,6 @@
 
 #include <aio.h>
 #include <cassert>
-#include <cmath>
 #include <cstdlib>
 #include <mercury.h>
 #include <mercury_bulk.h>
@@ -16,7 +15,6 @@
 #include <na_types.h>
 #include <pthread.h>
 #include <stdio.h>
-#include <string>
 #include <sys/types.h>
 #include <unistd.h>
 

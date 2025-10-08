@@ -6,8 +6,10 @@
 #include <cassert>
 #include <mercury.h>
 #include <mercury_macros.h>
+#include <mercury_proc_string.h>
 #include <mercury_types.h>
 #include <pthread.h>
+#include <string>
 
 CloseFDOnTargetRPC::CloseFDOnTargetRPC(Mercury_Engine* mercury_engine) {
 
@@ -25,7 +27,10 @@ CloseFDOnTargetRPC::~CloseFDOnTargetRPC() {
     HG_Deregister(this->mercury_engine->hg_class, this->hg_id);
 }
 
-ssize_t CloseFDOnTargetRPC::run_close_checkpoint_on_target_RPC(const char* server_address_string, int original_fd, int node_id) {
+ssize_t CloseFDOnTargetRPC::run_close_checkpoint_on_target_RPC(
+    const char*       server_address_string,
+    int               original_fd,
+    hg_const_string_t path) {
 
     close_fd_on_target_rpc_in_t in;
     const struct hg_info*       hgi;
@@ -49,12 +54,10 @@ ssize_t CloseFDOnTargetRPC::run_close_checkpoint_on_target_RPC(const char* serve
     /* Send rpc. Note that we are also transmitting the bulk handle in the
      * input struct.  It was set above.
      */
-    in.original_fd    = original_fd;
-    in.source_node_id = node_id;
+    in.original_fd = original_fd;
+    in.path        = path;
 
-#ifdef DEBUG
-    Log::log_message(LogLevel2, "(CloseFDOnTargetRPC) Forwarding close checkpoint rpc with original_fd: %d, and node_id: %d", original_fd, node_id);
-#endif // DEBUG
+    LOG(LogLevel2, "(CloseFDOnTargetRPC) Forwarding close checkpoint rpc with original_fd: %d, and path: %s", original_fd, path);
 
     ret = HG_Forward(handle, this->close_fd_on_target_completed_callback, NULL, &in);
     assert(ret == 0);
@@ -69,19 +72,21 @@ ssize_t CloseFDOnTargetRPC::run_close_checkpoint_on_target_RPC(const char* serve
 
 hg_return_t CloseFDOnTargetRPC::close_fd_on_target_RPC(hg_handle_t handle) {
 
-    hg_return_t                 ret;
-    close_fd_on_target_rpc_in_t in;
+    hg_return_t                  ret;
+    close_fd_on_target_rpc_in_t  in;
     close_fd_on_target_rpc_out_t out;
 
     /* decode input */
     ret = HG_Get_input(handle, &in);
     assert(ret == HG_SUCCESS);
 
-#ifdef DEBUG
-    Log::log_message(LogLevel1, "(CloseFDOnTargetRPC) Got close RPC request with original_fd: %d, and source_node_id: %d", in.original_fd, in.source_node_id);
-#endif // DEBUG
+    LOG(LogLevel1, "(CloseFDOnTargetRPC) Got close RPC request with original_fd: %d, and path: %s", in.original_fd, in.path);
 
-    int close_return = StorageHierarchy::getInstance().close_checkpoint_fd(in.original_fd, in.source_node_id);
+    int close_return = StorageHierarchy::getInstance().close_checkpoint_fd(
+        in.original_fd,
+        in.path
+    );
+
     out.return_value = close_return;
 
     HG_Respond(handle, NULL, NULL, &out);
@@ -95,7 +100,7 @@ hg_return_t CloseFDOnTargetRPC::close_fd_on_target_RPC(hg_handle_t handle) {
 hg_return_t CloseFDOnTargetRPC::close_fd_on_target_completed_callback(const struct hg_cb_info* info) {
 
     close_fd_on_target_rpc_out_t out;
-    hg_return_t ret;
+    hg_return_t                  ret;
 
     assert(info->ret == HG_SUCCESS);
 

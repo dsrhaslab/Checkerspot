@@ -4,6 +4,7 @@
 #include "src/persistance_manager/persistance_strategy/persistance_strategy.h"
 
 #include <cstddef>
+#include <string>
 #include <sys/types.h>
 
 class PersistOnAllNeighbours : public PersistanceStrategy {
@@ -24,7 +25,8 @@ class PersistOnAllNeighbours : public PersistanceStrategy {
         CloseFDOnTargetRPC*   close_fd_on_target_RPC,
         std::vector<Worker*>& worker_vector,
         int                   original_fd,
-        int                   node_id) override;
+        int                   node_id,
+        std::string&          path) override;
 };
 
 #endif // !PERSIST_ON_ALL_NEIGHBOURS_H
