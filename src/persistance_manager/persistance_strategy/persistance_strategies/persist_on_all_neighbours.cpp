@@ -28,7 +28,7 @@ int PersistOnAllNeighbours::close_checkpoint_fd(
             original_fd,
             path.c_str());
     }
-    // return StorageHierarchy::getInstance().close_checkpoint_fd(original_fd, node_id);
+    return StorageHierarchy::getInstance().close_checkpoint_fd(original_fd, path.c_str());
     return 0;
 }
 
@@ -77,6 +77,7 @@ ssize_t PersistOnAllNeighbours::persist(
                 checkpoint_info->flags,
                 checkpoint_info->mode.c_str(),
                 checkpoint_info->operation,
+                0,
                 false);
         }
     }

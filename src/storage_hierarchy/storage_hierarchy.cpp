@@ -163,7 +163,7 @@ int StorageHierarchy::flush_checkpoints_separate() {
         //     }
         // }
 
-        LOG(LogLevel3, "(StorageHierarchy) writting path: %s", checkpoint.first.c_str())
+        LOG(LogLevel3, "(StorageHierarchy) path for reading: %s", checkpoint.first.c_str())
         LOG(LogLevel3, "(StorageHierarchy) writting size: %lu", size)
 
         int fd_reading = ((libc_open_t)dlsym(RTLD_NEXT, "open"))(path.c_str(), O_RDONLY);
@@ -174,12 +174,22 @@ int StorageHierarchy::flush_checkpoints_separate() {
         }
 
         std::filesystem::path prefix{getenv("PFS_CHECKPOINT_PREFIX")};
+
         std::filesystem::path filename{path};
-        std::filesystem::path full_path = prefix / filename.filename();
+        filename = filename.relative_path();
+        filename = filename.lexically_relative(*filename.begin());
+
+        std::filesystem::path full_path = prefix / filename;
+
+        if(filename.has_parent_path()){
+            std::filesystem::create_directories(full_path.parent_path());
+        }
+
+        LOG(LogLevel3, "(StorageHierarchy) path for flushing: %s", full_path.c_str())
 
         int fd_writing = ((libc_open_variadic_t)dlsym(RTLD_NEXT, "open"))(full_path.c_str(), O_CREAT | O_WRONLY, 0644);
 
-        assert(fd_writing);
+        assert(fd_writing > 0);
 
         void* buffer = malloc(size);
 
@@ -204,7 +214,12 @@ std::filesystem::path StorageHierarchy::get_checkpoint_local_disk_path(const cha
 
     std::filesystem::path prefix{"/tmp/"};
     std::filesystem::path filename{path};
-    std::filesystem::path full_path = prefix / filename.filename();
+
+    std::filesystem::path full_path = prefix / filename;
+
+    if(filename.has_filename()){
+        std::filesystem::create_directories(full_path.parent_path());
+    }
 
     return full_path;
 }
