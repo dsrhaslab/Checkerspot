@@ -184,7 +184,7 @@ hg_return_t PersistanceRPC::persistance_RPC(hg_handle_t handle) {
     assert(ret == HG_SUCCESS);
 
 #ifdef DEBUG
-    Log::log_message(LogLevel2, "(PersistanceRPC) Got RPC request with file path: %s, size %lu\n", in.file_path, in.size);
+    Log::log_message(LogLevel2, "(PersistanceRPC) Got RPC request with file path: %s, size %lu", in.file_path, in.size);
 
     if (in.optype == FOPEN) {
         Log::log_message(LogLevel3, "(PersistanceRPC) Got RPC request with optype fopen");
@@ -243,6 +243,8 @@ hg_return_t PersistanceRPC::persistance_RPC(hg_handle_t handle) {
 
     LOG(LogLevel3, "(PersistanceRPC) bulk transfer issued")
 
+    bulk_in_progress[in.file_path].first++;
+
     assert(ret == 0);
     (void)ret;
 
@@ -267,7 +269,7 @@ hg_return_t PersistanceRPC::persistance_request_completed_callback(const struct 
 
     bytes_writen = out.bytes_writen;
 
-    LOG(LogLevel2, "(PersistanceRPC) Got response ret: %d\n", out.bytes_writen)
+    LOG(LogLevel2, "(PersistanceRPC) Got response ret: %d", out.bytes_writen)
 
     if (args->is_asynch) {
         for (int i = 0; i < args->buffer_count; i++) {
@@ -313,6 +315,8 @@ hg_return_t PersistanceRPC::bulk_transfer_completed_callback(const struct hg_cb_
 
     assert(bytes_writen != -1);
 
+    bulk_in_progress[args->path].first--;
+
     persistance_rpc_out_t out;
 
     out.bytes_writen = bytes_writen;
@@ -322,6 +326,20 @@ hg_return_t PersistanceRPC::bulk_transfer_completed_callback(const struct hg_cb_
     HG_Bulk_free(args->bulk_handle);
     HG_Destroy(args->handle);
     free(args->buffer);
+
+    if (bulk_in_progress[args->path].first == 0) {
+        if (bulk_in_progress[args->path].second) {
+
+            LOG(LogLevel2, "(PersistanceRPC) executing close RPC for path: %s", args->path)
+
+            int close_return = StorageHierarchy::getInstance().close_checkpoint_fd(
+                args->original_fd,
+                args->path);
+
+            bulk_in_progress[args->path].second = false;
+        }
+    }
+
     free(args);
 
     return hg_return(0);

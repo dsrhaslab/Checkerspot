@@ -1,14 +1,17 @@
 #ifndef __MERCURY_ENGINE_H
 #define __MERCURY_ENGINE_H
 
-#include <cstdlib>
+#include <map>
 #include <mercury.h>
 #include <mercury_config.h>
 #include <mercury_core_types.h>
 #include <mercury_macros.h>
 #include <mercury_proc_string.h>
 #include <mercury_types.h>
+#include <string>
 #include <sys/types.h>
+
+extern std::map<std::string, std::pair<int, bool>> bulk_in_progress;
 
 class Mercury_Engine {
 

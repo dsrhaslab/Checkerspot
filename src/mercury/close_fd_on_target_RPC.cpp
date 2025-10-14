@@ -82,12 +82,25 @@ hg_return_t CloseFDOnTargetRPC::close_fd_on_target_RPC(hg_handle_t handle) {
 
     LOG(LogLevel1, "(CloseFDOnTargetRPC) Got close RPC request with original_fd: %d, and path: %s", in.original_fd, in.path);
 
-    int close_return = StorageHierarchy::getInstance().close_checkpoint_fd(
-        in.original_fd,
-        in.path
-    );
+    if (bulk_in_progress[in.path].first == 0) {
 
-    out.return_value = close_return;
+        LOG(LogLevel2, "(CloseFDOnTargetRPC) executing close RPC for path: %s", in.path)
+
+        int close_return = StorageHierarchy::getInstance().close_checkpoint_fd(
+            in.original_fd,
+            in.path);
+
+        out.return_value = close_return;
+        bulk_in_progress[in.path].second = true;
+
+    } else {
+
+        LOG(LogLevel2, "(CloseFDOnTargetRPC) defering close RPC for path: %s", in.path)
+
+        bulk_in_progress[in.path].second = true;
+    }
+
+    out.return_value = 0;
 
     HG_Respond(handle, NULL, NULL, &out);
 

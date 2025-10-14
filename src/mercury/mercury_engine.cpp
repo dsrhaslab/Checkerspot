@@ -17,10 +17,13 @@
 #include <stdio.h>
 #include <sys/types.h>
 #include <unistd.h>
+#include <utility>
 
 // Mercury_Engine* Mercury_Engine::mercury_engine_ = nullptr;
 
 static bool hg_progress_shutdown_flag = false;
+
+std::map<std::string, std::pair<int, bool>> bulk_in_progress{};
 
 Mercury_Engine::Mercury_Engine(const char* self_ip, hg_bool_t listen) {
 

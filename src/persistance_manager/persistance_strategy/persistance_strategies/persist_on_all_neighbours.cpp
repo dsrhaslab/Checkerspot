@@ -20,15 +20,15 @@ int PersistOnAllNeighbours::close_checkpoint_fd(
     for (uint i = 0; i < worker_vector.size(); i++) {
 
         if (i == node_id) {
-            continue;
-        }
+            StorageHierarchy::getInstance().close_checkpoint_fd(original_fd, path.c_str());
+        } else {
 
-        close_fd_on_target_RPC->run_close_checkpoint_on_target_RPC(
-            worker_vector[i]->worker_server_address.c_str(),
-            original_fd,
-            path.c_str());
+            close_fd_on_target_RPC->run_close_checkpoint_on_target_RPC(
+                worker_vector[i]->worker_server_address.c_str(),
+                original_fd,
+                path.c_str());
+        }
     }
-    return StorageHierarchy::getInstance().close_checkpoint_fd(original_fd, path.c_str());
     return 0;
 }
 
@@ -77,7 +77,7 @@ ssize_t PersistOnAllNeighbours::persist(
                 checkpoint_info->flags,
                 checkpoint_info->mode.c_str(),
                 checkpoint_info->operation,
-                0,
+                -1,
                 false);
         }
     }

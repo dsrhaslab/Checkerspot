@@ -39,7 +39,7 @@ class StorageHierarchy {
         int           flags,
         const char*   mode,
         OperationType optype,
-        int           shard_id = 0);
+        int           shard_id = -1);
 
     int close_checkpoint_fd(int original_fd, const std::string& path);
 
@@ -51,7 +51,7 @@ class StorageHierarchy {
     std::map<std::tuple<int, std::string>, int> open_checkpoints_map;
 
     // std::map<std::string, size_t> checkpoints;
-    std::map<std::string, struct checkpoint_info> checkpoints;
+    std::map<std::filesystem::path, struct checkpoint_info> checkpoints;
 
     int flush_checkpoints_separate();
     int flush_checkpoints_bulk();
