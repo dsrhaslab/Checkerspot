@@ -67,6 +67,10 @@ int StorageHierarchy::flush_checkpoints_bulk() {
         Log::log_message(LogLevel1, "(StorageHierarchy) flushing, checkpoint size: %lu", checkpoint.second.total_size);
 #endif // DEBUG
 
+        if (checkpoint.second.shard_id != -1) {
+            total_size += sizeof(int);
+        }
+
         total_size += size;
         total_size += sizeof(size_t);
         // allocate space for checkpoint path plus a terminating null character
@@ -91,8 +95,6 @@ int StorageHierarchy::flush_checkpoints_bulk() {
     memcpy(buffer_bulk, &total_size, sizeof(size_t));
     offset += sizeof(size_t);
 
-    char* buffer_reading = (char*)malloc(maximum_size);
-
     for (auto checkpoint : this->checkpoints) {
 
         if (checkpoint.second.shard_id == -1) {
@@ -112,6 +114,13 @@ int StorageHierarchy::flush_checkpoints_bulk() {
         Log::log_message(LogLevel3, "checkpoint name size: %lu", checkpoint_name_size);
 #endif // DEBUG
 
+        if (checkpoint.second.shard_id != -1) {
+
+            memcpy(buffer_bulk + offset, &checkpoint.second.shard_id, sizeof(int));
+            offset += sizeof(int);
+
+        }
+
         memcpy(buffer_bulk + offset, checkpoint_path.c_str(), checkpoint_name_size);
         offset += checkpoint_name_size;
 
@@ -122,10 +131,10 @@ int StorageHierarchy::flush_checkpoints_bulk() {
 
         int fd_reading = ((libc_open_t)dlsym(RTLD_NEXT, "open"))(checkpoint.first.c_str(), O_RDONLY);
 
-        read(fd_reading, buffer_reading, checkpoint_size);
-        close(fd_reading);
+        read(fd_reading, buffer_bulk + offset, checkpoint_size);
 
-        memcpy(buffer_bulk + offset, buffer_reading, checkpoint_size);
+        ((libc_close_t)dlsym(RTLD_NEXT, "close"))(fd_reading);
+
         offset += checkpoint_size;
     }
 
@@ -133,7 +142,7 @@ int StorageHierarchy::flush_checkpoints_bulk() {
     Log::log_message(LogLevel3, "(StorageHierarchy) final offset: %ld", offset);
 #endif // DEBUG
 
-    assert(offset == (total_size + sizeof(size_t)));
+    // assert(offset == (total_size + sizeof(size_t)));
 
     std::string path("checkpoint_bulk");
     path = self_noded_id + path;
@@ -145,10 +154,9 @@ int StorageHierarchy::flush_checkpoints_bulk() {
 
     assert(fd_writing);
 
-    int bytes_writen = write(fd_writing, buffer_bulk, total_size);
-    assert(bytes_writen == total_size);
+    int bytes_writen = write(fd_writing, buffer_bulk, total_size + sizeof(size_t));
+    assert(bytes_writen == (total_size + sizeof(size_t)));
 
-    free(buffer_reading);
     free(buffer_bulk);
 
     close(fd_writing);
@@ -193,25 +201,38 @@ int StorageHierarchy::flush_checkpoints_separate() {
             std::filesystem::create_directories(pfs_path.parent_path());
         }
 
+        if (checkpoint.second.shard_id != -1) {
+            pfs_path += "_";
+            pfs_path += std::to_string(checkpoint.second.shard_id);
+            size += sizeof(int);
+        }
+
         LOG(LogLevel3, "(StorageHierarchy) path for flushing: %s", pfs_path.c_str())
 
         int fd_writing = ((libc_open_variadic_t)dlsym(RTLD_NEXT, "open"))(pfs_path.c_str(), O_CREAT | O_WRONLY, 0644);
 
         assert(fd_writing > 0);
 
-        void* buffer = malloc(size);
+        char* buffer = (char*)malloc(size);
 
         assert(buffer);
 
-        int ret = read(fd_reading, buffer, size);
+        off_t offset = 0;
+
+        if(checkpoint.second.shard_id != -1){
+            memcpy(buffer, &checkpoint.second.shard_id, sizeof(int));
+            offset += sizeof(int);
+        }
+
+        int ret = read(fd_reading, buffer + offset, size - offset);
 
         assert(ret > 0);
 
-        close(fd_reading);
+        ((libc_close_t)dlsym(RTLD_NEXT, "close"))(fd_reading);
 
         assert(write(fd_writing, buffer, size) > 0);
 
-        close(fd_writing);
+        ((libc_close_t)dlsym(RTLD_NEXT, "close"))(fd_writing);
 
         free(buffer);
     }

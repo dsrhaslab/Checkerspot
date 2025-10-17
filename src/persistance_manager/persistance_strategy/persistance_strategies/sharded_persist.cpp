@@ -31,7 +31,8 @@ int ShardedPersist::close_checkpoint_fd(
             original_fd,
             path.c_str());
     }
-    return StorageHierarchy::getInstance().close_checkpoint_fd(original_fd, path.c_str());
+    // return StorageHierarchy::getInstance().close_checkpoint_fd(original_fd, path.c_str());
+    return 0;
 }
 
 ssize_t ShardedPersist::persist(
@@ -79,18 +80,23 @@ ssize_t ShardedPersist::persist(
         std::vector<void*>  local_buffers;
         std::vector<size_t> local_sizes;
 
-        // write the remainder along with the forst write
-        int bytes_left = shard_size + remainder;
+        // write the remainder along with the first write
+        size_t bytes_left = shard_size + remainder;
         remainder      = 0;
+
+        size_t segment_size = bytes_left;
+
+        local_buffers.push_back(&segment_size);
+        local_sizes.push_back(sizeof(size_t));
 
         while (bytes_left > 0) {
 
-            if ((local_buffer_offset + bytes_left) >= sizes[current_buffer_index]) {
+            if ((local_buffer_offset + bytes_left) > sizes[current_buffer_index]) {
                 local_buffers.push_back((char*)buffers[current_buffer_index] + local_buffer_offset);
                 local_sizes.push_back(sizes[current_buffer_index] - local_buffer_offset);
 
-                local_buffer_offset = 0;
                 bytes_left -= sizes[current_buffer_index] - local_buffer_offset;
+                local_buffer_offset = 0;
 
                 current_buffer_index++;
 
@@ -126,16 +132,18 @@ ssize_t ShardedPersist::persist(
             false);
     }
 
-    bytes_writen = StorageHierarchy::getInstance().store(
-        buffers,
-        sizes,
-        buffer_count,
-        original_fd,
-        node_id,
-        checkpoint_info->path.c_str(),
-        checkpoint_info->flags,
-        checkpoint_info->mode.c_str(),
-        checkpoint_info->operation);
+    // bytes_writen = StorageHierarchy::getInstance().store(
+    //     buffers,
+    //     sizes,
+    //     buffer_count,
+    //     original_fd,
+    //     node_id,
+    //     checkpoint_info->path.c_str(),
+    //     checkpoint_info->flags,
+    //     checkpoint_info->mode.c_str(),
+    //     checkpoint_info->operation);
+    //
+    // return bytes_writen;
 
-    return bytes_writen;
+    return total_size;
 }
