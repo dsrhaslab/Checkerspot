@@ -54,5 +54,6 @@ ssize_t PersistOnNextNeighbour::persist(
         node_id,
         checkpoint_info->flags,
         checkpoint_info->mode.c_str(),
-        checkpoint_info->operation);
+        checkpoint_info->operation
+        );
 }

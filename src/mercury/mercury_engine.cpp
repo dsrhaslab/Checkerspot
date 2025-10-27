@@ -28,7 +28,7 @@ std::map<std::string, std::pair<int, bool>> bulk_in_progress{};
 Mercury_Engine::Mercury_Engine(const char* self_ip, hg_bool_t listen) {
 
 #ifdef DEBUG
-    Log::log_message(LogLevel3, "(Mercury_Engine) constructor");
+    Log::log_message(LogLevel3, "(Mercury_Engine) constructor with ip: %s", self_ip);
 #endif // DEBUG
 
     this->hg_class = HG_Init(self_ip, listen);

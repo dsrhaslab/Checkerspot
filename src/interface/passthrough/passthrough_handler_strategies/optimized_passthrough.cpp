@@ -34,7 +34,7 @@ OptimizedPassthrough::~OptimizedPassthrough() {}
 
 int OptimizedPassthrough::close_fd(int fd) {
 
-    LOG(LogLevel2, "(OptimizedPassthrough) close_fd called")
+    LOG(LogLevel2, "(OptimizedPassthrough) close_fd called with fd: %d", fd)
 
     bool            found_checkpoint;
     CheckpointInfo* checkpoint_info;
@@ -42,7 +42,7 @@ int OptimizedPassthrough::close_fd(int fd) {
     std::string path;
 
     {
-        ReadLock lock(this->mutex);
+        // ReadLock lock(this->mutex);
 
         auto checkpoint_info_it = this->checkpoint_info_map.find(fd);
 
@@ -51,20 +51,21 @@ int OptimizedPassthrough::close_fd(int fd) {
         if (found_checkpoint) {
             LOG(LogLevel3, "(OptimizedPassthrough) fd in checkpoint_info_map")
             checkpoint_info = checkpoint_info_it->second;
-            path = checkpoint_info->path;
+            path            = checkpoint_info->path;
         } else {
             LOG(LogLevel3, "(OptimizedPassthrough) fd not in checkpoint_info_map")
         }
     }
 
-    {
-        WriteLock lock(this->mutex);
+    if (found_checkpoint) {
 
-        if (found_checkpoint) {
-            delete checkpoint_info;
-            this->checkpoint_info_map.erase(fd);
-        }
+        LOG(LogLevel1, "Aquiring write lock")
+        // WriteLock lock{this->mutex};
+
+        delete checkpoint_info;
+        this->checkpoint_info_map.erase(fd);
     }
+    LOG(LogLevel1, "realeased write lock")
 
     assert(path.c_str());
 
@@ -77,20 +78,26 @@ int OptimizedPassthrough::close_fd(int fd) {
 
 CheckpointInfo* OptimizedPassthrough::check_and_return_checkpoint_info(int fd) {
 
-    ReadLock lock(this->mutex);
-
-    LOG(LogLevel2, "(OptimizedPassthrough) looking for fd: %d in set of size: %d", fd, this->checkpoint_info_map.size())
-
-    if (this->checkpoint_info_map.find(fd) != this->checkpoint_info_map.end()) {
-
-        LOG(LogLevel2, "(OptimizedPassthrough) found fd: %d in set", fd)
-
-        return this->checkpoint_info_map.find(fd)->second;
-    } else {
-
-        LOG(LogLevel2, "(OptimizedPassthrough) did not find fd in set")
-
+    if (this->checkpoint_info_map.empty()) {
         return NULL;
+    }
+    {
+
+        // ReadLock lock(this->mutex);
+
+        LOG(LogLevel2, "(OptimizedPassthrough) looking for fd: %d in set of size: %d", fd, this->checkpoint_info_map.size())
+
+        if (this->checkpoint_info_map.find(fd) != this->checkpoint_info_map.end()) {
+
+            LOG(LogLevel2, "(OptimizedPassthrough) found fd: %d in set", fd)
+
+            return this->checkpoint_info_map.find(fd)->second;
+        } else {
+
+            LOG(LogLevel2, "(OptimizedPassthrough) did not find fd in set")
+
+            return NULL;
+        }
     }
 }
 
@@ -118,20 +125,24 @@ void OptimizedPassthrough::check_and_assign_checkpoint_fd(CheckpointInfo* checkp
     if (strstr(checkpoint_info->path.c_str(), this->pattern)) {
 
         LOG(LogLevel3, "(OptimizedPassthrough) found checkpoint")
-        LOG(LogLevel3, "(OptimizedPassthrough) inserting into fd: %d set", fd) {
-            WriteLock lock(this->mutex);
+        LOG(LogLevel3, "(OptimizedPassthrough) inserting into fd: %d set", fd)
+
+        {
+            LOG(LogLevel1, "Aquiring write lock")
+            // WriteLock lock(this->mutex);
 
             this->checkpoint_info_map.insert({
                 fd,
                 checkpoint_info,
             });
+            LOG(LogLevel1, "realeased write lock")
         }
         LOG(LogLevel3, "(OptimizedPassthrough) checkpoint_file_fd_set size: [%d]", this->checkpoint_info_map.size());
 
     }
 #ifdef DEBUG
     else {
-        Log::log_message(LogLevel2, "(OptimizedPassthrough) did not find checkpoint");
+        Log::log_message(LogLevel2, "(OptimizedPassthrough) did not find checkpoint with fd: %d", fd);
     }
 #endif // DEBUG
 }
@@ -167,7 +178,6 @@ int OptimizedPassthrough::passthrough_open64(const char* path, int flags) {
 int OptimizedPassthrough::passthrough_open64_variadic(const char* path, int flags, mode_t mode) {
     int fd = ((libc_open64_variadic_t)dlsym(RTLD_NEXT, "open64"))(path, flags, mode);
 
-    // TODO hardcoded pattern
     this->check_and_assign_checkpoint_fd(new CheckpointInfo(path, flags), fd);
 
     return fd;
@@ -248,9 +258,6 @@ ssize_t OptimizedPassthrough::passthrough_writev(int fd, const struct iovec* iov
         }
         bytes_writen = this->persist_checkpoint_data(checkpoint_info, buffers, sizes, iovcnt, fd);
 
-        // for (int i = 0; i < iovcnt; i++) {
-        //     bytes_writen += this->persist_checkpoint_data(checkpoint_info, iov[i].iov_base, iov[i].iov_len, fd);
-        // }
 
 #ifdef DO_NATIVE_OPERATION
         ssize_t bytes_writen_native = ((libc_writev_t)dlsym(RTLD_NEXT, "writev"))(fd, iov, iovcnt);
@@ -270,12 +277,15 @@ int OptimizedPassthrough::passthrough_close(int fd) {
 
     this->close_fd(fd);
 
-    return ((libc_close_t)dlsym(RTLD_NEXT, "close"))(fd);
+    int ret = ((libc_close_t)dlsym(RTLD_NEXT, "close"))(fd);
+
+    return ret;
 }
 
 int OptimizedPassthrough::passthrough_fclose(FILE* stream) {
-
     this->close_fd(fileno(stream));
 
-    return ((libc_fclose_t)dlsym(RTLD_NEXT, "fclose"))(stream);
+    int ret = ((libc_fclose_t)dlsym(RTLD_NEXT, "fclose"))(stream);
+
+    return ret;
 }

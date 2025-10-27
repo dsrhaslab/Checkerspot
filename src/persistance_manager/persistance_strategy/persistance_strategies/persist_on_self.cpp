@@ -34,6 +34,7 @@ ssize_t PersistOnSelf::persist(
 
     ssize_t bytes_writen;
 
+    //shard id set to 0 to ensure flushing
     bytes_writen = StorageHierarchy::getInstance().store(
         buffers,
         sizes,
@@ -43,7 +44,8 @@ ssize_t PersistOnSelf::persist(
         checkpoint_info->path.c_str(),
         checkpoint_info->flags,
         checkpoint_info->mode.c_str(),
-        checkpoint_info->operation);
+        checkpoint_info->operation,
+        0);
 
     return bytes_writen;
 }

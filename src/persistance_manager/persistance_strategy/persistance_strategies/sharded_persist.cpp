@@ -82,9 +82,11 @@ ssize_t ShardedPersist::persist(
 
         // write the remainder along with the first write
         size_t bytes_left = shard_size + remainder;
-        remainder      = 0;
+        remainder         = 0;
 
         size_t segment_size = bytes_left;
+
+        LOG(LogLevel2, "(ShardedPersist) segment_size: %lu", segment_size)
 
         local_buffers.push_back(&segment_size);
         local_sizes.push_back(sizeof(size_t));
@@ -120,8 +122,8 @@ ssize_t ShardedPersist::persist(
         ssize_t ret = persistance_RPC->run_persistance_RPC(
             worker_vector[i]->worker_server_address.c_str(),
             checkpoint_info->path.c_str(),
-            local_buffers.data(),
-            local_sizes.data(),
+            &local_buffers[0],
+            &local_sizes[0],
             local_buffers.size(),
             original_fd,
             node_id,
