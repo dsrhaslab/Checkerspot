@@ -1,0 +1,47 @@
+#include "src/interface/passthrough/passthrough_handler_strategy.h"
+
+#include <cstdio>
+#include <fcntl.h>
+#include <mutex>
+#include <set>
+#include <shared_mutex>
+
+#ifndef __ANALYSIS_PASSTHROUGH__
+#define __ANALYSIS_PASSTHROUGH__
+
+// https://stackoverflow.com/a/6450579
+typedef std::shared_mutex      Lock;
+typedef std::unique_lock<Lock> WriteLock; // C++ 11
+typedef std::shared_lock<Lock> ReadLock;  // C++ 14
+
+// singleton class to avoid issues with static initialization
+class AnalysisPassthrough : public PassthroughStrategy {
+
+  public:
+    AnalysisPassthrough();
+    ~AnalysisPassthrough();
+
+    int   passthrough_open(const char* path, int flags) override;
+    int   passthrough_open_variadic(const char* path, int flags, mode_t mode) override;
+    int   passthrough_open64(const char* path, int flags) override;
+    int   passthrough_open64_variadic(const char* path, int flags, mode_t mode) override;
+    FILE* passthrough_fopen(const char* pathname, const char* mode) override;
+    FILE* passthrough_fopen64(const char* pathname, const char* mode) override;
+
+    ssize_t passthrough_write(int fd, const void* buf, size_t count) override;
+    ssize_t passthrough_writev(int fd, const struct iovec* iov, int iovcnt) override;
+
+    int passthrough_close(int fd) override;
+    int passthrough_fclose(FILE* stream) override;
+
+    std::shared_mutex mutex;
+
+  private:
+    const char*   pattern;
+    std::set<int> checkpoint_info_map;
+
+    bool check_checkpoint(int fd);
+    void check_and_assign_checkpoint_fd(const char*, int fd);
+    int  close_fd(int fd);
+};
+#endif // __ANALYSIS_PASSTHROUGH__
