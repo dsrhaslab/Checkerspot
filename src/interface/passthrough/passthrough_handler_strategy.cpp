@@ -2,6 +2,8 @@
 #include "src/logging/logger.h"
 #include "src/persistance_manager/persistance_manager.h"
 #include "src/persistance_manager/persistance_strategy/persistance_strategies/persist_on_all_neighbours.h"
+#include "src/persistance_manager/persistance_strategy/persistance_strategies/persist_on_neighbours_synch.h"
+#include "src/persistance_manager/persistance_strategy/persistance_strategies/persist_on_all_neighbours_asynch.h"
 #include "src/persistance_manager/persistance_strategy/persistance_strategies/persist_on_next_neighbour.h"
 #include "src/persistance_manager/persistance_strategy/persistance_strategies/persist_on_self.h"
 #include "src/persistance_manager/persistance_strategy/persistance_strategies/persist_pfs.h"
@@ -32,10 +34,20 @@ PassthroughStrategy::PassthroughStrategy() {
         LOG(LogLevel1, "(PassthroughStrategy) setting strategy to persist on all neighbours")
         this->persistance_manager->setPersistanceStrategy(std::make_unique<PersistOnAllNeighbours>());
 
+    } else if (persistance_option == "all_neighbours_asynch") {
+
+        LOG(LogLevel1, "(PassthroughStrategy) setting strategy to persist on all neighbours asynch")
+        this->persistance_manager->setPersistanceStrategy(std::make_unique<PersistOnAllNeighboursAsynch>());
+
     } else if (persistance_option == "next_neighbour") {
 
         LOG(LogLevel1, "(PassthroughStrategy) setting strategy to persist on next neighbour")
         this->persistance_manager->setPersistanceStrategy(std::make_unique<PersistOnNextNeighbour>());
+
+    } else if (persistance_option == "neighbour_synch") {
+
+        LOG(LogLevel1, "(PassthroughStrategy) setting strategy to persist on neighbours synch")
+        this->persistance_manager->setPersistanceStrategy(std::make_unique<PersistOnNeighboursSynch>());
 
     } else if (persistance_option == "self") {
 

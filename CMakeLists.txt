@@ -24,6 +24,9 @@ endif ()
 if (WITH_DEBUG_LOG)
     add_definitions(-DDEBUG)
 endif()
+if (LOG_BYTES)
+    add_definitions(-DLOG_BYTES)
+endif()
 if (WITH_NATIVE_WRITE)
     add_definitions(-DDO_NATIVE_OPERATION)
 endif()
@@ -33,10 +36,14 @@ add_library(${CMAKE_PROJECT_NAME} SHARED
     src/interface/passthrough/passthrough_handler_strategy.cpp
     src/interface/passthrough/passthrough_handler_strategies/simple_passthrough.cpp
     src/interface/passthrough/passthrough_handler_strategies/optimized_passthrough.cpp
+    src/interface/passthrough/passthrough_handler_strategies/analysis_passthrough.cpp
     src/logging/logger.cpp
+    src/operation_counter/operation_counter.cpp
     src/persistance_manager/persistance_manager.cpp
     src/worker/worker.cpp
     src/persistance_manager/persistance_strategy/persistance_strategies/persist_on_all_neighbours.cpp
+    src/persistance_manager/persistance_strategy/persistance_strategies/persist_on_neighbours_synch.cpp
+    src/persistance_manager/persistance_strategy/persistance_strategies/persist_on_all_neighbours_asynch.cpp
     src/persistance_manager/persistance_strategy/persistance_strategies/persist_on_next_neighbour.cpp
     src/persistance_manager/persistance_strategy/persistance_strategies/persist_on_self.cpp
     src/persistance_manager/persistance_strategy/persistance_strategies/persist_pfs.cpp

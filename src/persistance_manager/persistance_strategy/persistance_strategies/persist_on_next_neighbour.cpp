@@ -1,4 +1,5 @@
 #include <arpa/inet.h>
+#include <cstddef>
 #include <cstdint>
 #include <netinet/in.h>
 #include <sys/types.h>
@@ -44,7 +45,7 @@ ssize_t PersistOnNextNeighbour::persist(
     Log::log_message(LogLevel2, "(PersistOnNextNeighbour) Sending data to worker with ip: %s", worker_vector[next_worker_index]->worker_server_address.c_str());
 #endif // DEBUG
 
-    return persistance_RPC->run_persistance_RPC(
+    size_t bytes_writen = persistance_RPC->run_persistance_RPC(
         worker_vector[next_worker_index]->worker_server_address.c_str(),
         checkpoint_info->path.c_str(),
         buffers,
@@ -56,4 +57,8 @@ ssize_t PersistOnNextNeighbour::persist(
         checkpoint_info->mode.c_str(),
         checkpoint_info->operation
         );
+
+    LOG(LogLevel1, "(PersistOnNextNeighbour) returning")
+
+    return bytes_writen;
 }

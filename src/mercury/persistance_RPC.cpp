@@ -3,6 +3,7 @@
 #include "src/checkpoint_info/checkpoint_info.h"
 #include "src/logging/logger.h"
 #include "src/mercury/mercury_engine.h"
+#include "src/operation_counter/operation_counter.h"
 #include "src/storage_hierarchy/storage_hierarchy.h"
 
 #include <cassert>
@@ -167,7 +168,12 @@ ssize_t PersistanceRPC::run_persistance_RPC(
     this->mercury_engine->hg_engine_addr_free(hg_server_address);
 
     if (is_synchronous) {
+
+        LOG(LogLevel2, "(PersistanceRPC) waiting on thread")
+        pthread_mutex_lock(&done_mutex);
         pthread_cond_wait(&done_cond, &done_mutex);
+        pthread_mutex_unlock(&done_mutex);
+        LOG(LogLevel2, "(PersistanceRPC) done wainting on thread")
     }
 
     return bytes_writen;
@@ -271,6 +277,10 @@ hg_return_t PersistanceRPC::persistance_request_completed_callback(const struct 
 
     LOG(LogLevel2, "(PersistanceRPC) Got response ret: %d", out.bytes_writen)
 
+#ifdef LOG_BYTES
+    OperationCounter::getInstance().register_operation(REMOTE_NLS, out.bytes_writen);
+#endif // LOG_BYTES
+
     if (args->is_asynch) {
         for (int i = 0; i < args->buffer_count; i++) {
             free(args->buffers[i]);
@@ -282,11 +292,13 @@ hg_return_t PersistanceRPC::persistance_request_completed_callback(const struct 
 
     HG_Free_output(info->info.forward.handle, &out);
     HG_Destroy(info->info.forward.handle);
-    free(args);
 
     if (!args->is_asynch) {
+        LOG(LogLevel1, "(PersistanceRPC) signaling thread")
         pthread_cond_signal(&done_cond);
     }
+
+    free(args);
 
     return HG_SUCCESS;
 }

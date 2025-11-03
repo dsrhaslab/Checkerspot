@@ -2,6 +2,7 @@
 #include "src/checkpoint_info/checkpoint_info.h"
 #include "src/interface/headers.h"
 #include "src/logging/logger.h"
+#include "src/operation_counter/operation_counter.h"
 #include <cassert>
 #include <cstddef>
 #include <cstdio>
@@ -165,6 +166,10 @@ int StorageHierarchy::flush_checkpoints_bulk() {
         bytes_writen += ((libc_write_t)dlsym(RTLD_NEXT, "write"))(fd_writing, buffer_bulk, total_size - bytes_writen);
     }
 
+#ifdef LOG_BYTES
+    // OperationCounter::getInstance().register_operation(PFS, bytes_writen);
+#endif // LOG_BYTES
+
     ((libc_close_t)dlsym(RTLD_NEXT, "close"))(fd_writing);
 
     LOG(LogLevel1, "(StorageHierarchy) bytes flushed: %zd", bytes_writen)
@@ -242,7 +247,13 @@ int StorageHierarchy::flush_checkpoints_separate() {
 
         ((libc_close_t)dlsym(RTLD_NEXT, "close"))(fd_reading);
 
-        assert(((libc_write_t)dlsym(RTLD_NEXT, "write"))(fd_writing, buffer, size) > 0);
+        ssize_t bytes_writen = ((libc_write_t)dlsym(RTLD_NEXT, "write"))(fd_writing, buffer, size);
+
+#ifdef LOG_BYTES
+        // OperationCounter::getInstance().register_operation(PFS, bytes_writen);
+#endif // LOG_BYTES
+
+        assert(bytes_writen == size);
 
         ((libc_close_t)dlsym(RTLD_NEXT, "close"))(fd_writing);
 
@@ -361,6 +372,10 @@ ssize_t StorageHierarchy::save_data(
         node_local_fd,
         iov,
         buffer_count);
+
+#ifdef LOG_BYTES
+    // OperationCounter::getInstance().register_operation(NLS, bytes_written);
+#endif // LOG_BYTES
 
     assert(bytes_written > 0);
 

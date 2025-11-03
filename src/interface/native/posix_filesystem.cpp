@@ -14,6 +14,7 @@
 
 #include "src/interface/headers.h"
 #include "src/interface/passthrough/passthrough_handler_strategies/optimized_passthrough.h"
+#include "src/interface/passthrough/passthrough_handler_strategies/analysis_passthrough.h"
 #include "src/interface/passthrough/passthrough_handler_strategy.h"
 #include "src/logging/logger.h"
 #include "src/storage_hierarchy/storage_hierarchy.h"
@@ -21,7 +22,8 @@
 #include "src/interface/passthrough/passthrough_handler_strategies/simple_passthrough.h"
 
 // PassthroughStrategy* passthrough = new SimplePassthrough();
-PassthroughStrategy* passthrough = new OptimizedPassthrough();
+// PassthroughStrategy* passthrough = new OptimizedPassthrough();
+PassthroughStrategy* passthrough = new AnalysisPassthrough();
 
 extern "C" {
 

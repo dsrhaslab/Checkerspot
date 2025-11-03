@@ -34,7 +34,7 @@ class PersistanceRPC {
         int32_t           flags,
         hg_const_string_t mode,
         OperationType     optype,
-        int               shard_id       = 0,
+        int               shard_id       = -1,
         bool              is_synchronous = true);
 
   private:
