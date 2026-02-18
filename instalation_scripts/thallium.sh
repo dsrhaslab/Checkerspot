@@ -32,7 +32,6 @@ mkdir build
 cd build
 
 cmake -DCMAKE_PREFIX_PATH=$INSTALL_PREFIX \
-    -Dcereal_DIR=$INSTALL_PREFIX/lib64/cmake/cereal/ \
     -DCMAKE_INSTALL_PREFIX=$INSTALL_PREFIX ..
 
 make

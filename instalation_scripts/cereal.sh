@@ -41,6 +41,8 @@ cmake -DCMAKE_INSTALL_PREFIX=$INSTALL_PREFIX \
 make
 make install
 
+cp -r $INSTALL_PREFIX/lib64/cmake/cereal $INSTALL_PREFIX/share/cmake
+
 cd $WD
 
 echo ""
